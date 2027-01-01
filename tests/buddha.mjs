@@ -1,0 +1,8 @@
+// 大佛近看：正面、左右斜侧、船上，日与暮夜。node tests/buddha.mjs [网页] [前缀]
+import { chromium } from 'playwright-core';
+const F = process.argv[2] || process.cwd() + '/dist/index.html', N = process.argv[3] || 'bd', J = [[9, 0, 24, 9, 30], [16, -13, 21, 8, 30], [18.3, 12, 21, 7, 30], [9, 0, 15, 11, 34], [9, 0, 17, 5, 36], [22, 0, 24, 7, 32]];
+const br = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu'] }), E = new Set();
+const one = async ([h, sx, dz, y, fov], i) => { const p = await br.newPage({ viewport: { width: 900, height: 700 } }); p.on('pageerror', e => E.add(e.message)); await p.goto(`file://${F}?dbg&manual&s=640&h=${h}&w=fair&now=2026-10-14`); await p.waitForFunction(() => window.__g?.boat, null, { timeout: 40000 });
+  await p.evaluate(async ([sx, dz, y, fov]) => { const g = __g, e = g.engine; while (g.mode !== 'play') { g.step(1 / 20); await new Promise(r => setTimeout(r)); } for (let i = 0; i < 90; i++) { g.step(1 / 30); if (i % 10 === 0) await new Promise(r => setTimeout(r)); } const m = g.scene.getObjectByName('colossus'); const c = e.camera, P = m.localToWorld(e.camera.position.clone().set(sx, y - 2, dz)), T = m.localToWorld(e.camera.position.clone().set(0, y === 11 ? 7 : y === 5 ? 2 : 6, 0)); c.position.copy(P); c.fov = fov; c.up.set(0, 1, 0); c.lookAt(T); c.updateProjectionMatrix(); c.updateMatrixWorld(); document.getElementById('boot')?.remove(); document.querySelectorAll('body > :not(canvas)').forEach(x => x.style.opacity = 0); e.post.uVeil.value = 0; e.render(); e.render(); }, [sx, dz, y, fov]);
+  await p.screenshot({ path: `tests/out/${N}_${i}.png` }); await p.close(); };
+for (let i = 0; i < 6; i += 3) await Promise.all(J.slice(i, i + 3).map((j, q) => one(j, i + q))); console.log([...E]); await br.close();

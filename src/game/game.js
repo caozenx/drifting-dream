@@ -43,7 +43,7 @@ export class Game {
     const e = this.engine = new Engine(canvas); this.scene = e.scene; this.cam = e.camera; yield;
     this.sky = new Sky(this.scene); this.water = new Water(e); yield; this.env = new Env(e, this.water); this.boat = new Boat(); yield* this.boat.build(this.scene); this.boat.cape.visible = false; yield;
     this.glow = makeGlow(1400); this.scene.add(this.glow.mesh); /* 进洞时也留着的：天、水、船、光点 */ this.core = new Set(this.scene.children); yield;
-    this.audio = new Audio(); yield; this.input = new Input(canvas); this.input.onGrab = (x, y) => this.grabs(x, y); this.input.onDrag = () => { const m = this.mo; if (m.rising) this.input.orbY = this.camS.oy = 1.2; /* 已经在上头了，就从上头接着转 */ m.upT = 0; m.high = false; }; this.ui = new UI(this); yield;
+    this.audio = new Audio(); yield; this.input = new Input(canvas); this.input.onGrab = (x, y) => this.grabs(x, y); this.input.onDrag = () => { const m = this.mo; if (m.rising) this.input.orbY = this.camS.oy = 1.2; /* 已经在上头了，就从上头接着转 */ m.high = false; }; this.ui = new UI(this); yield;
     this.save = { guests: [], phrases: [], cnt: {}, s: null, loops: 0, music: true, vol: 0.8 }; try { Object.assign(this.save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 无存储时照常游玩 */ } this.longer(); if (this.save.land && view.touch) this.ui.land(true); yield;
     this.alm = new Almanac(); this.mem = new Memory(this); this.mo = new Moments(this); this.sea = new Seasons(this); this.cave = new Cave(this); yield; this.bot = null; yield;
     this.time = 0; this.tasks = []; this.sparks = []; this.pulses = []; this.lights = []; this.aura = []; this.mode = 'title'; this.token = {}; this.hits = []; this.skyList = []; yield;
@@ -144,7 +144,7 @@ export class Game {
   track(t) { const b = this.boat, T = G.uTrk.value, x = b.pos.x - b.fwd.x * 3.4, z = b.pos.z - b.fwd.z * 3.4; if (Math.hypot(T[0].x - x, T[0].y - z) > 20) for (const q of T) q.set(x, z, t - 99); else if (Math.hypot(T[1].x - x, T[1].y - z) > 3.4) { const l = T.pop(); T.unshift(l); } T[0].set(x, z, t); }
   steering(dt) {
     let steer = null, thr = 0, helm = 0; const I = this.input, b = this.boat; this.away = (I.act && !this.brush) || I.axis().some(q => Math.abs(q) > 0.04) ? 0 : (this.away || 0) + dt;
-    if (this.mo.at) return { steer, thr: this.mo.at.t < this.mo.at.T ? 0.12 : 0 }; const up = this.mo.upT > 0.3 || I.grab === 2; if (up) this.away = 9; /* 按着船看上头时，船自己走 */ if (this.mode !== 'play' || this.ui.modal && this.away < 0) return { steer, thr }; const own = this.away === 0; if (!(I.hold && I.p.size === 1)) this.aim = null;
+    if (this.mo.at) return { steer, thr: this.mo.at.t < this.mo.at.T ? 0.12 : 0 }; const up = I.grab > 0; if (up) this.away = 9; /* 手在船上时，船自己走 */ if (this.mode !== 'play' || this.ui.modal && this.away < 0) return { steer, thr }; const own = this.away === 0; if (!(I.hold && I.p.size === 1)) this.aim = null;
     if (!this.hold && !I.act) { const q = this.cave.lead(this.away); if (q) { this.lane = 0; return q; } }
     let [h, v] = I.axis(); if (Math.abs(h) < 0.04) h = 0; if (Math.abs(v) < 0.04) v = 0;
     const v0 = this.v0; this.v0 = v; if (h || v) { helm = h; steer = b.yaw; /* 只打方向时保持原来的船速，弯才匀 */ if (v > 0.3 && !(v0 > 0.3) && this.away === 0 && b.speed < 5) { /* 一按就先摇一把：听得见，也看得见 */ if (b.speed >= 0) b.speed += 0.5; if (this.time - (this.v1 || 0) > 0.8) { this.v1 = this.time; b.rowing = Math.max(b.rowing, 0.8); this.oarT = 2.2; this.audio.oar(0.1, Math.random() * 0.3 - 0.15); } } thr = v > 0 ? lerp(0.45, 1, v) : v < -0.15 ? v : clamp(b.speed / b.maxSpeed, 0.42, 0.6); }

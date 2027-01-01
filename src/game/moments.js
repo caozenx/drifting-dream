@@ -9,8 +9,8 @@ import { way, sOf, height, heading, band, L } from '../world/river.js';
 const IN = { cave: true };
 /** 船上的片刻：靠岸、煮茶、升到上头看、伴睡，以及久不动时镜头自己的呼吸 */
 export class Moments {
-  constructor(g) { this.g = g; this.near = null; this.at = null; this.rainK = 0; this.tea = { st: 0, t: 0, h: 0, cup: 0 }; this.upT = 0; this.rising = false; this.high = false; this.br = 0; this.brT = 0; this.vw = [1, 0, 0]; this.vv = this.vk = 0; this.sl = null; this.evT = 4; }
-  reset() { this.at = null; this.rk = 0; if (this.rope) this.rope.visible = false; this.near = null; this.upT = 0; this.rising = false; this.high = false; this.br = 0; }
+  constructor(g) { this.g = g; this.near = null; this.at = null; this.rainK = 0; this.tea = { st: 0, t: 0, h: 0, cup: 0 }; this.rising = false; this.high = false; this.br = 0; this.brT = 0; this.vw = [1, 0, 0]; this.vv = this.vk = 0; this.sl = null; this.evT = 4; }
+  reset() { this.at = null; this.rk = 0; if (this.rope) this.rope.visible = false; this.near = null; this.rising = false; this.high = false; this.br = 0; }
 
   // —— 靠岸 ——
   spot(s) { const cv = this.g.cave; if (cv.u > 0) return null; if (cv.near(s)) return IN; for (const q of MOOR) { const d = ((q.s - s) % L + L) % L; if (d < 58 || d > L - 14) return q; } return null; }
@@ -49,14 +49,14 @@ export class Moments {
     if (q.cup > 0) { q.cup -= dt; this.cupT = (this.cupT || 0) - dt; if (this.cupT < 0) { this.cupT = 0.22; const p = W(0.35, 0.56, -2.88); g.spark(p, { v: V3(rr(-0.05, 0.05), rr(0.28, 0.45), 0), c: '#eef4f4', s: 0.24, life: 2.6, a: 0.3 * smooth(0, 20, q.cup) }); } }
   }
 
-  // —— 升到上头看：按住船，不松手。船自己顺水走，镜头慢慢升起来往下看 ——
+  // —— 升到上头看：从「坐」里选。船自己顺水走，镜头慢慢升起来往下看 ——
   /** 升上去时，近处总有一两群鱼正好游过 */
   school(y) { const g = this.g, P = g.boat.pos, c = Math.cos(y), s = Math.sin(y), sn = sOf(P.z), cold = G.uSnow.value > 0.3, K = cold ? ['dark'] : G.uNight.value > 0.6 && sn > 2410 ? ['star', 'star', 'grass'] : ['koi', 'fry', 'silver']; K.forEach((k, i) => { const f = [-6, -2.5, -9][i], r = [3.4, -3.2, -1.5][i], x = P.x + s * f + c * r, z = P.z + c * f - s * r; if (height(x, z) < -1) g.wild.shoal.add(k, x, z, y + rr(-0.6, 0.6)); }); }
   /** 从「坐」里选了俯看：一直在上头，点一下才落回来 */
   aloft(on) { const g = this.g; this.high = on; if (!on) return; const d = () => { removeEventListener('pointerup', d, true); this.high = false; }; setTimeout(() => { if (this.high) addEventListener('pointerup', d, true); }, 700); g.ui.hint('点一下，就落回船边¦Tap to come back down', 3.5); }
   rise(dt) {
-    const g = this.g, I = g.input, b = g.boat; let on = false; if (g.mode === 'play' && !(g.cave.u > -14) && !g.ui.modal && !this.at && !this.sl && I.hold && I.p.size === 1 && I.grab === 1 && g.heldT > 0.2) on = true; this.upT = on ? this.upT + dt : 0;
-    if (this.high && (g.mode !== 'play' || this.at || this.sl || g.cave.u > -14)) this.high = false; const want = (this.upT > 1 || this.high && !g.ui.modal) && (this.rising || Math.abs(sOf(b.pos.z) - BRIDGE) > 16); if (want && !this.rising) { this.rising = true; this.upY = b.yaw; this.school(b.yaw); g.shot((t, d = 0) => { const P = b.pos, port = g.cam.aspect < 0.9, H = port ? 29 : 23; this.upY += angDiff(this.upY, b.yaw) * (1 - Math.exp(-0.9 * d)); const y = this.upY + Math.sin(t * 0.07) * 0.05, s = Math.sin(y), c = Math.cos(y); return { p: V3(P.x + s * 5.5, H + Math.sin(t * 0.11) * 0.5, P.z + c * 5.5), l: V3(P.x - s * 2.2, 0, P.z - c * 2.2), fov: port ? 60 : 50 }; }, 1.25); }
+    const g = this.g, I = g.input, b = g.boat; 
+    if (this.high && (g.mode !== 'play' || this.at || this.sl || g.cave.u > -14)) this.high = false; const want = this.high && !g.ui.modal && (this.rising || Math.abs(sOf(b.pos.z) - BRIDGE) > 16); if (want && !this.rising) { this.rising = true; this.upY = b.yaw; this.school(b.yaw); g.shot((t, d = 0) => { const P = b.pos, port = g.cam.aspect < 0.9, H = port ? 29 : 23; this.upY += angDiff(this.upY, b.yaw) * (1 - Math.exp(-0.9 * d)); const y = this.upY + Math.sin(t * 0.07) * 0.05, s = Math.sin(y), c = Math.cos(y); return { p: V3(P.x + s * 5.5, H + Math.sin(t * 0.11) * 0.5, P.z + c * 5.5), l: V3(P.x - s * 2.2, 0, P.z - c * 2.2), fov: port ? 60 : 50 }; }, 1.25); }
     if (this.rising && !want) { this.rising = false; g.shot(null, 1.5); }
   }
 

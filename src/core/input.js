@@ -22,7 +22,7 @@ export class Input {
     addEventListener('blur', () => { this.keys.clear(); this.space = false; this.hold = false; if (this.grab === 2) this.back = true; this.grab = 0; this.p.clear(); });
   }
   get idle() { return (performance.now() - this.last) / 1000; }
-  get act() { return (this.hold && this.p.size < 2 && this.grab < 2) || this.space; }
+  get act() { return (this.hold && this.p.size < 2 && !this.grab) || this.space; }
   /** 前后左右：键盘、摇杆、倾斜手机合在一起，-1..1 */
   axis() { const [h, v] = this.keyAxis(), T = !this.tilt ? [0, 0] : this.tilt; return [clamp(h + this.stick[0] + T[0], -1, 1), clamp(v + this.stick[1] + T[1], -1, 1)]; }
   /** 倾斜开船：先拿稳三秒校准，取这段时间的平均握姿为平；之后左右倾转向，前倾快、后倾退。

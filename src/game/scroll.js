@@ -30,7 +30,7 @@ export class Scroll {
   after(dt) {
     const g = this.g; if (this.busy || g.mode !== 'play' || (this.t += dt) < 0.5) return; this.t = 0; const s = sOf(g.boat.pos.z), i = SPAN.findIndex(([a, b]) => s >= a && s <= b); if (i < 0) { this.pick = -1; return; }
     if (this.pick === i) return; const [a, b] = SPAN[i], late = (s - a) / (b - a), S = g.camS; /* 先等好时候：正着看、没停着面板、没沉在水下；快过去了就将就 */
-    if (g.ui.modal || g.mo.upT > 0.3 || g.mo.rising || S.w > 0.05 || g.mo.sl || g.cave.on || g.yr.k > 0.5 || G0(g) || Math.abs(S.oy) > 0.35 || Math.abs(S.ox) > (late > 0.7 ? 1.4 : 0.6) || late < 0.12 && this.f.has(i)) return; this.pick = i; this.take(i);
+    if (g.ui.modal || g.mo.rising || S.w > 0.05 || g.mo.sl || g.cave.on || g.yr.k > 0.5 || G0(g) || Math.abs(S.oy) > 0.35 || Math.abs(S.ox) > (late > 0.7 ? 1.4 : 0.6) || late < 0.12 && this.f.has(i)) return; this.pick = i; this.take(i);
   }
   /** 四处带着船，其余只取一侧的岸，免得十幅里都是同一只船。眼前这一帧原样交给后台，这边不等 */
   take(i) {

@@ -1,4 +1,4 @@
-// 拖着船转视角：左右有限、往下到俯视、松手回正、船不跟着转；按水面仍是开船，按住船不动仍升上去。node tests/drag.mjs（U=网址 测线上）
+// 拖着船转视角：左右有限、往下到俯视、松手回正、船不跟着转；按水面仍是开船，按住船不动什么也不发生。node tests/drag.mjs（U=网址 测线上）
 import { chromium } from 'playwright-core';
 const U = process.env.U || `file://${process.cwd()}/dist/index.html`, br = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu'] });
 const go = async (nm, vp, touch) => { const c = await br.newContext({ viewport: vp, hasTouch: touch, isMobile: touch }), p = await c.newPage(), E = []; p.on('pageerror', e => E.push(e.message)); const ok = (t, v, x = '') => console.log(v ? 'PASS' : 'FAIL', nm, t, x);
@@ -9,6 +9,6 @@ const go = async (nm, vp, touch) => { const c = await br.newContext({ viewport: 
   let [a, b] = await drag(W * 0.3, 0, 1); ok('往右拖，视角转开', Math.abs(b.side) > 25, `${a.side}→${b.side}度`); ok('拖着时船还自己走、没拐', Math.abs(b.yaw - a.yaw) < 12 && b.sp > 0.5, `${a.yaw}→${b.yaw} 速${b.sp}`); await p.waitForTimeout(4500); b = await at(); ok('松手回正', Math.abs(b.side) < 6, b.side + '度');
   [a, b] = await drag(-W * 0.48, 0, 2); ok('拖到头也不到身后', Math.abs(b.side) > 45 && Math.abs(b.side) < 95, b.side + '度'); await p.waitForTimeout(4500);
   [a, b] = await drag(0, H * 0.42, 3); ok('往下拉到俯视', b.up > 66 && b.up < 90, `${a.up}→${b.up}度`); await p.waitForTimeout(4500); b = await at(); ok('俯视松手落回', b.up < 26, b.up + '度');
-  a = await at(); await ev('down', a.x, a.y); await p.waitForTimeout(3200); b = await at(); ok('按住船不动，升到上头', b.up > 60, b.up + '度'); await ev('up', a.x, a.y); await p.waitForTimeout(4500);
+  a = await at(); await ev('down', a.x, a.y); await p.waitForTimeout(3000); b = await at(); ok('按住船不动，镜头不动、船照走', b.up < 26 && b.sp > 0.5, `${b.up}度 速${b.sp}`); await ev('up', a.x, a.y); await p.waitForTimeout(600);
   a = await at(); await ev('down', W * 0.72, H * 0.52); await p.waitForTimeout(1600); b = await at(); await ev('up', W * 0.72, H * 0.52); ok('按水面仍是开船', b.yaw < a.yaw - 3 && !b.grab, `${a.yaw}→${b.yaw}`); ok('无报错', !E.length, E.join()); await c.close(); };
 await Promise.all([go('电脑', { width: 1200, height: 750 }, false), go('手机', { width: 390, height: 844 }, true)]); await br.close();

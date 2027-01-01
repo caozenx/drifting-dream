@@ -49,7 +49,7 @@ The water changes colour as you go: emerald, lake blue, amber, night violet, jad
 
 **Add it to your home screen**: on iPhone use Safari's Share, then Add to Home Screen; on Android use Add to home screen in Places. It opens full screen, and works offline once the sounds have been saved.
 
-Drag the boat to look around (pull down to look from above) and the view eases back when you let go. Hold the boat still and the camera rises to look straight down on the river; “Look down” under Sit does the same. Leave it alone and the camera slowly breathes.
+Drag the boat to look around (pull down to look from above) and the view eases back when you let go. “Look down” under Sit keeps you above the river. Leave it alone and the camera slowly breathes.
 
 **The river remembers you**: lamps you lit stay lit on the next lap, and paper boats you folded wait at the bank. It knows the time too: mist in the morning, moonlight late at night, and something different on the winter solstice, Mid-Autumn and New Year's Eve.
 
