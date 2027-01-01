@@ -135,7 +135,7 @@ export class Journey {
 
 
     // 住下来的客人
-    if (play) { const W = id => { if (!b.guests[id].on) g.welcome(id); }; const S = (id, on) => { const q = b.guests[id]; q.want = on ? 1 : 0; }; /* 应时的客人：季节过了就走，雪人是自己化掉的 */ S('snowman', c.snow > 0.35); S('leaf', s > 760 && s < 1320); { const u = b.guests.umbrella; u.want = rain > (u.want ? 0.07 : 0.17) ? 1 : 0; } S('petals', s < 640 || s > 2660); if (s > 1000 && s < 1040) W('leaf'); if ((g.save.cnt.lamp || 0) >= 5) W('lamp'); if (s > 1930 && s < 1960) W('snowman'); const wantCape = c.snow > 0.5; b.cape.visible = wantCape; }
+    if (play) { const W = id => { if (!b.guests[id].on) g.welcome(id); }; const S = (id, on) => { const q = b.guests[id]; q.want = on ? 1 : 0; }; /* 应时的客人：季节过了就走，雪人是自己化掉的 */ S('snowman', c.snow > 0.35); S('leaf', s > 760 && s < 1320); { const u = b.guests.umbrella; u.want = rain > (u.want ? 0.07 : 0.17) ? 1 : 0; } S('petals', s < 640 || s > 2660); if (s > 1000 && s < 1040) W('leaf'); if (s > 1930 && s < 1960) W('snowman'); const wantCape = c.snow > 0.5; b.cape.visible = wantCape; }
     // 有旧句子的纸船，靠近了会自己哼出来
     this.singT -= dt; if (this.singT < 0 && play) { this.singT = rr(10, 20); const o = this.papers.b.filter(p => p.phrase && Math.abs(p.z - bz) < 32); if (o.length) { const p = o[R() * o.length | 0]; p.gl = 1; g.touch.play(p.phrase, 0.24).catch(() => {}); } }
 
