@@ -427,6 +427,7 @@ export function solidMaterial() {
       vL=vW; vLN=vN;
       #endif
       #if defined(STEM)&&defined(USE_INSTANCING)
+      if(length(instanceMatrix[0].xyz)>.49){ float hs=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9,78.2)))*437.5); w.y-=3.*max(uQtr.w,step(hs,.6)*smoothstep(0.,1.,uQtr.z)); } /* 花谢了，花杆跟着没进水里 */
       bendStem(w.xyz,vN,(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz,iLean); vW=w.xyz;
       #endif
       gl_Position=projectionMatrix*viewMatrix*w;

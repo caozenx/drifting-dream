@@ -193,14 +193,14 @@ function padMaterial() {
   _padMat.userData.shared = true; return _padMat;
 }
 const disc = (R, S) => { const pos = [], idx = [], nor = [], H = (q, a) => 0.17 * q * q - 0.09 * Math.pow(q, 6) + Math.sin(a * 5) * 0.055 * q * q + Math.sin(a * 9 + 1) * 0.03 * q * q * q + Math.sin(a * 16 + 2) * 0.012 * Math.pow(q, 6); for (let j = 0; j <= R; j++) for (let i = 0; i <= S; i++) { const q = j / R, a = 0.11 + (TAU - 0.22) * i / S; const e = 0.02, hx = (H(q + e, a) - H(q, a)) / e, ht = (H(q, a + e) - H(q, a)) / (e * Math.max(q, 0.1)); const n = V3(-Math.cos(a) * hx + Math.sin(a) * ht, 1, -Math.sin(a) * hx - Math.cos(a) * ht).normalize(); pos.push(Math.cos(a) * q, H(q, a), Math.sin(a) * q); nor.push(n.x, n.y, n.z); } for (let j = 0; j < R; j++) for (let i = 0; i < S; i++) { const a = j * (S + 1) + i; idx.push(a, a + 1, a + S + 1, a + 1, a + S + 2, a + S + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); g.computeBoundingSphere(); return g; };
-let _pad, _stem; const stemGeo = () => _stem ??= new GeoBuilder().add(new THREE.CylinderGeometry(0.8, 1.15, 1, 5, 7, true), mat(0, -0.5, 0, 0, 0, 0, 0.03, 1, 0.03), C('#5a7a4a'), { stroke: 0.1, shade: v => 0.7 + 0.45 * (v.y + 1) }).build();
+let _pad, _stem; const stemGeo = () => _stem ??= new GeoBuilder().add(new THREE.CylinderGeometry(0.8, 1.15, 1, 4, 5, true), mat(0, -0.5, 0, 0, 0, 0, 0.03, 1, 0.03), C('#9dbb72'), { stroke: 0.1, shade: v => 0.7 + 0.45 * (v.y + 1) }).build();
 /* 每一株的歪斜：杆与梢上的花叶各有一份，数值相同 */
 const leans = (S, rad) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(S.length * 4), 4); S.forEach((s, i) => a.setXYZW(i, 0, 0, s.pot ? -1 - i * 0.37 : rad(s), s.h > 0.3 ? s.h : 0)); return a; };
 /* 沿河由远到近排好；过了镜头的不必再画 */
 const farFirst = S => [...S].sort((a, b) => a.z - b.z);
-/** 同一片花叶分两份画：镜头前三十来米内用细的，再远用粗的（各画各的，不重叠）；身后的、倒影和影子里的细档都省掉。
+/** 同一片花叶分两份画：镜头前二十米内用细的，再远用粗的（各画各的，不重叠）；身后的、倒影和影子里的细档都省掉。
  *  G=[细,粗]，at={每株属性:[数组,几个数]}（按由远到近排），put(i)=>矩阵，tint(i)=>颜色 */
-const NEARD = 34;
+const NEARD = 20;
 function twoTier(S, G, mat, at) {
   const n = S.length, rev = {}, fa = {}; for (const k in at) { const [a, w] = at[k]; fa[k] = new THREE.InstancedBufferAttribute(a, w); rev[k] = new THREE.InstancedBufferAttribute(new Float32Array(a.length), w); }
   const F = new THREE.InstancedMesh(share(G[1], fa), mat, n), N = new THREE.InstancedMesh(share(G[0], rev), mat, n); let c = n, q = n, lv = 0;
@@ -212,9 +212,9 @@ function twoTier(S, G, mat, at) {
 }
 const G_CAM = () => G.uCamPos.value.z;
 export function lotusPads(spots) { spots = farFirst(spots); // 带缺口、边缘起伏的叶盘；远处换少面的
-  _pad ??= [disc(6, 36), disc(3, 16)]; const grp = new THREE.Group(), handles = [], r = rng(77), n = spots.length, tall = spots.filter(s => s.h > 0.3), LP = leans(spots, s => s.s), LT = leans(tall, s => s.s), T = twoTier(spots, _pad, padMaterial(), { iLean: [LP.array, 4] }), sg = tall.length && share(stemGeo(), { iGlow: iAttr(tall.length), iLean: LT }), sm = tall.length && new THREE.InstancedMesh(sg, variant(variant(solidMaterial(), 'LN'), 'STEM'), tall.length); let ti = 0;
+  _pad ??= [disc(4, 26), disc(2, 12)]; const grp = new THREE.Group(), handles = [], r = rng(77), n = spots.length, tall = spots.filter(s => s.h > 0.3), LP = leans(spots, s => s.s), LT = leans(tall, s => s.s), T = twoTier(spots, _pad, padMaterial(), { iLean: [LP.array, 4] }), sg = tall.length && share(stemGeo(), { iGlow: iAttr(tall.length), iLean: LT }), sm = tall.length && new THREE.InstancedMesh(sg, variant(variant(solidMaterial(), 'LN'), 'STEM'), tall.length); let ti = 0;
   spots.forEach((s, i) => { const k = s.h > 0.3 ? 2 : 0.2, rx = r.range(-0.14, 0.14) * k, ry = r() * TAU, rz = r.range(-0.14, 0.14) * k; const put = (a, b, dy) => { _q.setFromEuler(_e.set(rx, ry, rz)); if (a || b) _q.premultiply(_q2.setFromEuler(_e.set(a * 0.5, 0, b * 0.5))); _M.compose(_p.set(s.x, s.h + dy * 0.12, s.z), _q, _s.setScalar(s.s)); T.mat(i, _M); }; put(0, 0, 0); const v = r.range(0.75, 1.2), old = !s.pot && r() < 0.035; /* 偶尔一片开始发黄 */ T.tint(i, old ? new THREE.Color(v * 1.45, v * 1.02, v * 0.8) : new THREE.Color(v * r.range(0.85, 1.2), v, v * r.range(0.8, 1.1)));
-    if (s.h > 0.3) { _M.compose(_p.set(s.x, s.h, s.z), _q.identity(), _s.set(1, s.h + 0.6, 1)); sm.setMatrixAt(ti, _M); sm.setColorAt(ti, _w); ti++; } const q = ti - 1, up = s.h > 0.3; handles[i] = { x: s.x, y: s.h, z: s.z, s: s.s, freq: s.h > 0.3 ? 9 : 12, damp: 2.6, set: (a, b, d) => { if (up) { T.set('iLean', i, -b * 0.5, a * 0.5); LT.setXY(q, -b * 0.5, a * 0.5); LT.needsUpdate = true; } else put(a, b, d); } }; });
+    if (s.h > 0.3) { _M.compose(_p.set(s.x, s.h, s.z), _q.identity(), _s.set(0.46, s.h + 0.6, 0.46)); sm.setMatrixAt(ti, _M); sm.setColorAt(ti, _w); ti++; } const q = ti - 1, up = s.h > 0.3; handles[i] = { x: s.x, y: s.h, z: s.z, s: s.s, /* 声音里的大小 */ k: s.s * 2.9, freq: s.h > 0.3 ? 9 : 12, damp: 2.6, set: (a, b, d) => { if (up) { T.set('iLean', i, -b * 0.5, a * 0.5); LT.setXY(q, -b * 0.5, a * 0.5); LT.needsUpdate = true; } else put(a, b, d); } }; });
   T.ready(); grp.add(T.F, T.N); if (sm) { sm.computeBoundingSphere(); grp.add(sm); }
   grp.userData = { handles, kind: 'pad', past: T.past, lod: k => { T.lod(k); if (sm) sm.visible = !k; }, free: () => { T.free(); if (sm) { unshare(sg); sm.dispose(); } } }; return grp;
 }
@@ -259,7 +259,7 @@ export function lotusFlowers(spots) { spots = farFirst(spots);
         n=normalize(vec3(-dir.x*cos(a),sin(a),-dir.y*cos(a))+vec3(dir.y,0.,-dir.x)*u*.75);
         vC=mix(body,tip,clamp(pow(t,dw)*(.92+.2*u*u)+.12*u*u*t,0.,1.)); vC*=mix(vec3(.93,1.,.86),vec3(1.),smoothstep(0.,.22,t));
       } else { float pod=step(wide,.02), k=max(smoothstep(.25,.8,BL),pod), big=1.+pod*.75; if(pod>.5&&aPet.w>9.5){ gl_Position=vec4(2.,2.,2.,1.); vW=vN=vC=vec3(0.); return; } p=vec3(position.x*k*big,.06+(position.y-.02)*k*(1.+pod*.35),position.z*k*big); n=normal; vC=color*iPod; }
-      { float gw=smoothstep(0.,.72,BL); p*=mix(.54,1.,gw); p.xz*=mix(.86,1.,gw); } { float hs=fract(sin(dot(iVar.rgb+instanceMatrix[3].xyz,vec3(12.9,3.1,78.2)))*437.5); p*=1.-max(uQtr.w,step(hs,.6)*smoothstep(0.,1.,uQtr.z)); } // 花苞小而瘦，随着绽开才长足
+      { float gw=smoothstep(0.,.72,BL); p*=mix(.54,1.,gw); p.xz*=mix(.86,1.,gw); } { float hs=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9,78.2)))*437.5); p*=1.-max(uQtr.w,step(hs,.6)*smoothstep(0.,1.,uQtr.z)); } // 花苞小而瘦，随着绽开才长足
       vec4 w=modelMatrix*instanceMatrix*vec4(p,1.); vec3 nn=normalize(mat3(instanceMatrix)*n); bendTip(w.xyz,nn,(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz,iLean);
       vN=nn; vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`.replace('void main', 'float p_s(float t,float L){ return t*L; }\n    void main'), fragmentShader: COMMON + FADE + /* glsl */`
     varying vec3 vW,vN,vC; varying float vB,vT,vX;
@@ -272,10 +272,10 @@ export function lotusFlowers(spots) { spots = farFirst(spots);
   const handles = spots.map((s, i) => { const lily = s.h < 0.3, k = kindAt(s, r), K = LOTUS[k], body = C(K[0]), pod = C(K[5]), ti = lily ? 0.05 : 0.16; q.setFromEuler(e.set(r.range(-ti, ti), r() * TAU, r.range(-ti, ti))); M.compose(V3(s.x, s.h, s.z), q, V3(s.s, s.s, s.s)); T.mat(i, M); T.tint(i, C(K[1]));
     V.set([body.r, body.g, body.b, Math.min(6, Math.round(K[2])) + (K[4] ? 8 : 0) + Math.min(0.99, K[3] / 2)], i * 4); P.set([pod.r, pod.g, pod.b], i * 3);
     // 有的只肯含着，有的半开，也有开透了的：各是各的样子
-    const u = r(), to = k === 'seed' ? 1 : s.bloom === 0.9 && s.pot ? 0.9 : u < 0.2 ? r.range(0.02, 0.2) : u < 0.42 ? r.range(0.36, 0.55) : u < 0.78 ? r.range(0.6, 0.84) : r.range(0.88, 1); B[i] = k === 'seed' ? 1 : s.pot ? to : to * (r() < 0.6 ? 1 : r.range(0.25, 0.7));
-    return { x: s.x, y: s.h, z: s.z, s: s.s, to, freq: 7, damp: 1.5, set(a, b) { T.set('iLean', i, -b * 0.5, a * 0.5); LF.setXY(i, -b * 0.5, a * 0.5); LF.needsUpdate = true; }, get bloom() { return T.get('iBloom', i); }, set bloom(b) { T.set('iBloom', i, b); } }; });
+    const u = r(), to = k === 'seed' ? 1 : s.bloom === 0.9 && s.pot ? 0.9 : u < 0.2 ? r.range(0.02, 0.2) : u < 0.34 ? r.range(0.4, 0.58) : u < 0.68 ? r.range(0.66, 0.86) : r.range(0.88, 1); B[i] = k === 'seed' ? 1 : s.pot ? to : to * (r() < 0.75 ? 1 : r.range(0.25, 0.7));
+    return { x: s.x, y: s.h, z: s.z, s: s.s, k: s.s * 5, to, freq: 7, damp: 1.5, set(a, b) { T.set('iLean', i, -b * 0.5, a * 0.5); LF.setXY(i, -b * 0.5, a * 0.5); LF.needsUpdate = true; }, get bloom() { return T.get('iBloom', i); }, set bloom(b) { T.set('iBloom', i, b); } }; });
   T.ready(); const grp = new THREE.Group(); grp.add(T.F, T.N); grp.userData.handles = handles;
-  const sg = share(stemGeo(), { iGlow: iAttr(n), iLean: LF }), sm = new THREE.InstancedMesh(sg, variant(variant(solidMaterial(), 'LN'), 'STEM'), n); spots.forEach((s, i) => { M.compose(V3(s.x, s.h + 0.05, s.z), q.identity(), V3(1.2, s.h + 0.7, 1.2)); sm.setMatrixAt(i, M); sm.setColorAt(i, _w); }); sm.computeBoundingSphere(); grp.add(sm);
+  const sg = share(stemGeo(), { iGlow: iAttr(n), iLean: LF }), sm = new THREE.InstancedMesh(sg, variant(variant(solidMaterial(), 'LN'), 'STEM'), n); spots.forEach((s, i) => { M.compose(V3(s.x, s.h + 0.012, s.z), q.identity(), V3(0.52, s.h + 0.7, 0.52)); sm.setMatrixAt(i, M); sm.setColorAt(i, _w); }); sm.computeBoundingSphere(); grp.add(sm);
   grp.userData.kind = 'lotus'; grp.userData.past = T.past; grp.userData.lod = k => { sm.visible = !k; T.lod(k); }; grp.userData.free = () => { T.free(); unshare(sg); sm.dispose(); }; return grp;
 }
 
