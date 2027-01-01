@@ -55,7 +55,7 @@ export class Moments {
   /** 从「坐」里选了俯看：一直在上头，点一下才落回来 */
   aloft(on) { const g = this.g; this.high = on; if (!on) return; const d = () => { removeEventListener('pointerup', d, true); this.high = false; }; setTimeout(() => { if (this.high) addEventListener('pointerup', d, true); }, 700); g.ui.hint('点一下，就落回船边¦Tap to come back down', 3.5); }
   rise(dt) {
-    const g = this.g, I = g.input, b = g.boat; let on = false; if (g.mode === 'play' && !(g.cave.u > -14) && !g.ui.modal && !this.at && !this.sl && I.hold && I.p.size === 1 && !g.brush && g.heldT > 0.2) { on = this.upT > 0 || g.cast(I.x, I.y).distanceToPoint(V3(b.pos.x, 0.9, b.pos.z)) < 2; } this.upT = on ? this.upT + dt : 0;
+    const g = this.g, I = g.input, b = g.boat; let on = false; if (g.mode === 'play' && !(g.cave.u > -14) && !g.ui.modal && !this.at && !this.sl && I.hold && I.p.size === 1 && I.grab === 1 && g.heldT > 0.2) on = true; this.upT = on ? this.upT + dt : 0;
     if (this.high && (g.mode !== 'play' || this.at || this.sl || g.cave.u > -14)) this.high = false; const want = (this.upT > 1 || this.high && !g.ui.modal) && (this.rising || Math.abs(sOf(b.pos.z) - BRIDGE) > 16); if (want && !this.rising) { this.rising = true; this.upY = b.yaw; this.school(b.yaw); g.shot((t, d = 0) => { const P = b.pos, port = g.cam.aspect < 0.9, H = port ? 29 : 23; this.upY += angDiff(this.upY, b.yaw) * (1 - Math.exp(-0.9 * d)); const y = this.upY + Math.sin(t * 0.07) * 0.05, s = Math.sin(y), c = Math.cos(y); return { p: V3(P.x + s * 5.5, H + Math.sin(t * 0.11) * 0.5, P.z + c * 5.5), l: V3(P.x - s * 2.2, 0, P.z - c * 2.2), fov: port ? 60 : 50 }; }, 1.25); }
     if (this.rising && !want) { this.rising = false; g.shot(null, 1.5); }
   }

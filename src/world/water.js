@@ -29,7 +29,7 @@ export class Water {
       /* 山腹水道各段的水色：[在哪儿, 多长一段, 多浓, 颜色] */ ...(() => { const [x0, s0, x1, s1] = GROT.box, T = [[14, 24, 0.9, [0.030, 0.25, 0.13]], [GROT.D1, 25, 0.92, [0.205, 0.108, 0.036]], [GROT.D2, 24, 0.9, [0.045, 0.040, 0.135]], [GROT.D3, 19, 0.82, [0.10, 0.37, 0.27]], [GROT.len - 6, 24, 0.85, [0.22, 0.27, 0.165]]]; return { uCvP: { value: T.map(([u, l, w]) => { const p = GROT.pos(u); return new THREE.Vector4((p.x - x0) / (x1 - x0), (s1 - p.s) / (s1 - s0), l, w); }) }, uCvQ: { value: T.map(q => new THREE.Vector3(...q[3])) } }; })(),
       uFoamCol: { value: new THREE.Color('#dfeaf0') }, uTrail: { value: 0 }, uTrailCol: { value: new THREE.Color('#bcd8ff') }, uAlive: { value: 0 }, uSea: { value: 0 },
     };
-    const mat = new THREE.ShaderMaterial({ uniforms: this.u, transparent: false, side: THREE.DoubleSide, vertexShader: COMMON + /* glsl */`
+    const mat = new THREE.ShaderMaterial({ uniforms: this.u, defines: { WF: 1 }, transparent: false, side: THREE.DoubleSide, vertexShader: COMMON + /* glsl */`
       varying vec3 vW; varying float vCl; uniform float uWave,uLevel,uSea;
       void main(){ vec4 w=modelMatrix*vec4(position,1.); w.y=uLevel;
         float d=distance(w.xz,uCamPos.xz); float k=uSea*smoothstep(400.,30.,d);

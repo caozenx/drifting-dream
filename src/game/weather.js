@@ -10,7 +10,7 @@ const LOOK = {
   over: [P({ top: '#8296b0', mid: '#b6c4cc', low: '#dcdfd8', light: '#dcdedb', amb: '#a2aebc', cloudCol: '#c6cdd2' }), P({ top: '#121a36', mid: '#2b3b60', low: '#66708e', light: '#8e9ec8', amb: '#4a5a88', cloudCol: '#5c6684' })],
   rain: [P({ top: '#647a8a', mid: '#8fa3a8', low: '#bcc8c2', light: '#bccaca', amb: '#8598a4', cloudCol: '#92a0a8', deep: '#28444a', shallow: '#5c8078' }), P({ top: '#152036', mid: '#30425c', low: '#64728a', light: '#8c9cc0', amb: '#4c5e84', cloudCol: '#56627c', deep: '#0f1e2c', shallow: '#2a4854' })],
   snow: [P({ top: '#a9b7c6', mid: '#d2d9df', low: '#ebeae5', light: '#dfe4ec', amb: '#a8b3c2', cloudCol: '#d4d9de', deep: '#566874', shallow: '#90a0a8' }), P({ top: '#1c2848', mid: '#40527a', low: '#8894b0', light: '#b2c0e0', amb: '#667aa4', cloudCol: '#78849f', deep: '#14233a', shallow: '#3c5870' })],
-  mist: [P({ mid: '#cdd6da', low: '#e9e6dc', cloudCol: '#dfe2e0' }), P({ mid: '#33456c', low: '#7482a2', cloudCol: '#66718e' })],
+  mist: [P({ mid: '#c2cdd3', low: '#dbdbd4', cloudCol: '#d3d8d8' }), P({ mid: '#33456c', low: '#7482a2', cloudCol: '#66718e' })],
 };
 const KEEP = { top: 0.82, mid: 0.72, low: 0.6, light: 0.7, amb: 0.65, cloudCol: 0.8, deep: 0.55, shallow: 0.55 };
 /** 哪里合适：荷塘和桃柳不落雪，雪岭不落雨，星湖难得有雨 */

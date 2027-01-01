@@ -1,0 +1,5 @@
+// 一直转着视角过石桥：沿途拍几张，看镜头有没有撞石头。node tests/arch.mjs
+import { chromium } from 'playwright-core';
+const br = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu'] });
+await Promise.all([1.4, -1.4].map(async (o, j) => { const p = await br.newPage({ viewport: { width: 640, height: 400 } }); await p.goto(`file://${process.cwd()}/dist/index.html?dbg&manual&s=1392&h=10&w=fair&now=2026-10-14`); await p.waitForFunction(() => window.__g?.boat, null, { timeout: 40000 }); await p.evaluate(async () => { const g = __g; while (g.mode !== 'play') { g.step(1 / 20); await new Promise(r => setTimeout(r)); } document.getElementById('boot')?.remove(); g.engine.post.uVeil.value = 0; });
+  for (let i = 0; i < 6; i++) { await p.evaluate(async ([o, s]) => { const g = __g; for (let k = 0; k < 600 && g.s < s; k++) { g.input.orbX = o; g.input.orbY = 0.3; g.boat.speed = Math.max(g.boat.speed, 2.8); g.step(1 / 30); if (k % 10 === 0) await new Promise(r => setTimeout(r)); } g.engine.render(); g.engine.render(); }, [o, 1400 + i * 8]); await p.screenshot({ path: `tests/out/bq_${j}${i}.png` }); } })); await br.close();

@@ -1,17 +1,17 @@
 import { clamp } from './util.js';
 import { view } from './view.js';
 
-/** 统一输入：一指按住=行舟/蓄息；双指或右键拖动=环顾；键盘同理 */
+/** 统一输入：一指按住=行舟/蓄息；按着船拖=转视角，松手回正；双指或右键拖动=环顾；键盘同理 */
 export class Input {
   constructor(el) {
-    this.el = el; this.keys = new Set(); this.p = new Map(); this.hold = false; this.x = 0; this.y = 0; this.taps = []; this.orbX = 0; this.orbY = 0; this.zoom = 1; this.last = performance.now(); this.presses = 0; this.enabled = true; this.space = false; this.hx = view.w / 2; this.hy = view.h / 2; this.stick = [0, 0]; this.tilt = null;
+    this.el = el; this.keys = new Set(); this.p = new Map(); this.hold = false; this.x = 0; this.y = 0; this.taps = []; this.orbX = 0; this.orbY = 0; this.grab = 0; /* 1 按在船上 2 正拖着转视角 */ this.back = false; this.zoom = 1; this.last = performance.now(); this.presses = 0; this.enabled = true; this.space = false; this.hx = view.w / 2; this.hy = view.h / 2; this.stick = [0, 0]; this.tilt = null;
     const act = () => { this.last = performance.now(); };
     /* 碰了河面，就不再是在打字：把还留着的输入焦点收掉，输入法也就不会再弹出来 */
     el.addEventListener('pointerdown', () => { const a = document.activeElement; if (a && a !== document.body) a.blur?.(); });
     el.addEventListener('contextmenu', e => e.preventDefault());
-    el.addEventListener('pointerdown', e => { const m = view.xy(e); act(); try { el.setPointerCapture(e.pointerId); } catch { /* 合成事件无捕获 */ } this.p.set(e.pointerId, { x: m.x, y: m.y, sx: m.x, sy: m.y, t: performance.now(), b: e.button }); if (e.button === 0 && this.p.size === 1) { this.hold = true; this.x = m.x; this.y = m.y; this.presses++; } else this.hold = false; });
-    el.addEventListener('pointermove', e => { const m = view.xy(e); this.hx = m.x; this.hy = m.y; const q = this.p.get(e.pointerId); if (!q) return; act(); const dx = m.x - q.x, dy = m.y - q.y; q.x = m.x; q.y = m.y; if (this.p.size >= 2 || q.b === 2) { const k = this.p.size >= 2 ? 0.5 : 1; this.orbX -= dx * 0.0045 * k; this.orbY = clamp(this.orbY + dy * 0.003 * k, -0.22, 0.75); if (this.p.size === 2) { const [a, b] = [...this.p.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (this.pd) this.zoom = clamp(this.zoom * this.pd / d, 0.6, 1.7); this.pd = d; } } else { this.x = m.x; this.y = m.y; } });
-    const up = e => { const m = view.xy(e); const q = this.p.get(e.pointerId); this.p.delete(e.pointerId); this.pd = 0; if (!this.p.size) this.hold = false; if (q && q.b === 0 && e.type === 'pointerup' && performance.now() - q.t < 320 && Math.hypot(q.x - q.sx, q.y - q.sy) < 12) this.taps.push({ x: m.x, y: m.y }); };
+    el.addEventListener('pointerdown', e => { const m = view.xy(e); act(); try { el.setPointerCapture(e.pointerId); } catch { /* 合成事件无捕获 */ } this.p.set(e.pointerId, { x: m.x, y: m.y, sx: m.x, sy: m.y, t: performance.now(), b: e.button }); if (e.button === 0 && this.p.size === 1) { this.hold = true; this.x = m.x; this.y = m.y; this.presses++; this.grab = this.onGrab?.(m.x, m.y) ? 1 : 0; } else { this.hold = false; this.grab = 0; this.back = false; } });
+    el.addEventListener('pointermove', e => { const m = view.xy(e); this.hx = m.x; this.hy = m.y; const q = this.p.get(e.pointerId); if (!q) return; act(); const dx = m.x - q.x, dy = m.y - q.y; q.x = m.x; q.y = m.y; if (this.grab && this.p.size === 1) { this.x = m.x; this.y = m.y; if (this.grab === 1) { if (Math.hypot(m.x - q.sx, m.y - q.sy) < 12) return; this.grab = 2; this.back = false; this.onDrag?.(); } /* 左右最多转到侧面；往下拉升到头顶俯看为止 */ this.orbX = clamp(this.orbX - dx * 4.4 / clamp(view.w, 420, 1000), -1.4, 1.4); this.orbY = clamp(this.orbY + dy * 3.6 / clamp(view.h, 420, 900), -0.18, 1.2); return; } if (this.p.size >= 2 || q.b === 2) { const k = this.p.size >= 2 ? 0.5 : 1; this.orbX -= dx * 0.0045 * k; this.orbY = clamp(this.orbY + dy * 0.003 * k, -0.22, 0.75); if (this.p.size === 2) { const [a, b] = [...this.p.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (this.pd) this.zoom = clamp(this.zoom * this.pd / d, 0.6, 1.7); this.pd = d; } } else { this.x = m.x; this.y = m.y; } });
+    const up = e => { const m = view.xy(e); const q = this.p.get(e.pointerId); this.p.delete(e.pointerId); this.pd = 0; if (!this.p.size) this.hold = false; if (this.grab === 2) this.back = true; this.grab = 0; if (q && q.b === 0 && e.type === 'pointerup' && performance.now() - q.t < 320 && Math.hypot(q.x - q.sx, q.y - q.sy) < 12) this.taps.push({ x: m.x, y: m.y }); };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', e => { e.preventDefault(); this.zoom = clamp(this.zoom * (1 + Math.sign(e.deltaY) * 0.05), 0.6, 1.7); }, { passive: false });
     // 只有真在打字时才让开；拖过音量滑块后焦点还留在滑块上，方向键照样归船。按键看位置不看字符，中文输入法、大小写都不影响
@@ -19,10 +19,10 @@ export class Input {
     const name = e => { const c = e.code || ''; return c.startsWith('Key') ? c.slice(3).toLowerCase() : c.startsWith('Arrow') || c === 'Enter' ? c.toLowerCase() : c === 'Space' ? ' ' : (e.key || '').toLowerCase(); };
     addEventListener('keydown', e => { if (typing(e)) return; if (e.metaKey || e.ctrlKey || e.altKey) { this.keys.clear(); return; } act(); const k = name(e); if ((k === ' ' || k === 'enter') && !e.target.matches?.('button')) { if (!this.space) this.presses++; this.space = true; e.preventDefault(); } if (k.startsWith('arrow')) { e.preventDefault(); if (e.target.matches?.('input')) e.target.blur(); } this.keys.delete(k); this.keys.add(k); this.onKey?.(k, e); });
     addEventListener('keyup', e => { const k = name(e); if (k === ' ' || k === 'enter') this.space = false; this.keys.delete(k); if (e.key === 'Meta' || e.key === 'Control' || e.key === 'Alt') this.keys.clear(); /* 按着 ⌘ 时系统不报别的键松开 */ });
-    addEventListener('blur', () => { this.keys.clear(); this.space = false; this.hold = false; this.p.clear(); });
+    addEventListener('blur', () => { this.keys.clear(); this.space = false; this.hold = false; if (this.grab === 2) this.back = true; this.grab = 0; this.p.clear(); });
   }
   get idle() { return (performance.now() - this.last) / 1000; }
-  get act() { return (this.hold && this.p.size < 2) || this.space; }
+  get act() { return (this.hold && this.p.size < 2 && this.grab < 2) || this.space; }
   /** 前后左右：键盘、摇杆、倾斜手机合在一起，-1..1 */
   axis() { const [h, v] = this.keyAxis(), T = !this.tilt ? [0, 0] : this.tilt; return [clamp(h + this.stick[0] + T[0], -1, 1), clamp(v + this.stick[1] + T[1], -1, 1)]; }
   /** 倾斜开船：先拿稳三秒校准，取这段时间的平均握姿为平；之后左右倾转向，前倾快、后倾退。

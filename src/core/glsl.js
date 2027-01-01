@@ -101,6 +101,7 @@ vec3 applyFog(vec3 c,vec3 wp){
   float m=exp(-hy/(uMistH*mix(1.,.45+.95*n,P)))*smoothstep(25.,190.,d)*uMistA*mix(1.,.5+.62*n,P);
   float w=P*n*exp(-hy*.55)*smoothstep(12.+uFogC.y,52.+uFogC.y,d)*uMistA*.5;
   f=clamp(1.-(1.-f)*(1.-m)*(1.-w),0.,1.);
+  float hv=smoothstep(.003,.011,uFogD); f=min(f,1.-.17*hv); /* 雾再浓也留一层淡影，岸和树不至于整片化没 */
 #ifdef FAR
   { float az=atan(v.x,-v.z), q=vn(vec2(az*5.+uTime*.007,hy*.030-uTime*.004))*.62+vn(vec2(az*13.-uTime*.011,hy*.075+4.))*.38;
     f=1.-(1.-f)*(1.-uFogC.z*smoothstep(.34,.66,q+.34*exp(-hy/34.)-.10*smoothstep(30.,110.,hy)));
@@ -110,7 +111,11 @@ vec3 applyFog(vec3 c,vec3 wp){
   f=max(f,smoothstep(uFar*.5,uFar*.8,d));
 #endif
   vec3 fd=normalize(vec3(v.x,max(v.y,0.)*.6+.015,v.z));
-  vec3 sk=skyBase(fd); if(uCvOn>.5){ vec3 cv=caveT(wp); f*=1.-.75*cv.y; sk*=cv.x; }
+  vec3 sk=skyBase(fd);
+#ifdef WF
+  sk*=mix(vec3(1.),vec3(.80,.85,.89),hv*(1.-smoothstep(150.,520.,d))); // 雾里的远水比天沉一点、冷一点，水和岸才分得开
+#endif
+  if(uCvOn>.5){ vec3 cv=caveT(wp); f*=1.-.75*cv.y; sk*=cv.x; }
   vec3 o=mix(c,sk,f);
 #ifdef FAR
   if(uCurt.x>.01) o=curtain(o,v);
