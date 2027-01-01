@@ -153,7 +153,7 @@ export function plant(kind, spots) { spots = spots.map(q => grown(kind, q));
 let _padMat;
 function padMaterial() {
   if (_padMat) return _padMat; _padMat = new THREE.ShaderMaterial({ uniforms: G, vertexColors: true, side: THREE.DoubleSide, vertexShader: COMMON + /* glsl */`
-    attribute vec4 iLean; varying vec3 vW,vN,vC,vL; varying float vS; varying vec3 vB;
+    attribute vec4 iLean; centroid varying vec3 vW,vN,vC,vL; varying float vS; varying vec3 vB;
     void main(){ vC=vec3(1.);
       #ifdef USE_INSTANCING_COLOR
       vC=instanceColor;
@@ -172,7 +172,7 @@ function padMaterial() {
       vB=vec3(wb,(.11+.12*fract(h0*7.3))*wt*sp*(1.-smoothstep(.12,.4,length(iLean.xy)))); }
       vN=normalize(nn); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: COMMON + FADE + /* glsl */`
-    varying vec3 vW,vN,vC,vL; varying float vS; varying vec3 vB;
+    centroid varying vec3 vW,vN,vC,vL; varying float vS; varying vec3 vB;
     void main(){ if(uClip>1.5){ gl_FragColor=vec4(1.); return; } if(uClip>.5&&vW.y<-.06) discard; melt(vW);
       float r=length(vL.xz), a=atan(vL.z,vL.x); float dc=distance(vW,uCamPos), nr=smoothstep(50.,14.,dc);
       // 叶脉：二十一条主脉，近缘处分叉
@@ -188,7 +188,7 @@ function padMaterial() {
       vec3 H=normalize(V+uLightDir); c+=uLightCol*pow(max(dot(n,H),0.),34.)*.22*sh; float fr=pow(1.-max(dot(n,V),0.),4.); c+=skyBase(reflect(-V,n))*fr*.32;
       if(uWet>.02&&nr>.05){ vec2 q=vL.xz*13.; vec2 id=floor(q); float h=h21(id+floor(vC.xy*50.)); vec2 o=vec2(h21(id+3.),h21(id+8.))*.5-.25; vec2 dv=fract(q)-.5-o; float R=.10+.20*h*h; float d=length(dv)/R; float on=step(.45,h)*uWet*nr; if(d<1.){ vec3 dn=normalize(vec3(dv.x/R,1.1*sqrt(1.-d*d)+.2,dv.y/R)); float sp=pow(max(dot(normalize(dn),H),0.),60.); c=mix(c,c*.8+skyBase(reflect(-V,dn))*.38+uLightCol*sp*1.6,on*smoothstep(1.,.8,d)); } }
       if(vB.z>.02&&!bk){ vec2 dv=vL.xz-vB.xy; float wv=1.+.10*sin(a*3.+uTime*1.3+vC.x*9.)+.05*sin(a*5.-uTime*1.9), d=length(dv)/(vB.z*wv); if(d<1.08){ float in1=smoothstep(1.06,.94,d), e=min(d,1.); vec2 u=dv/max(length(dv),1e-4); vec3 dn=normalize(vec3(u.x*pow(e,3.)*1.5,1.,u.y*pow(e,3.)*1.5)); float f=.06+.94*pow(1.-max(dot(dn,V),0.),4.); vec3 w2=c*(.62+.5*smoothstep(-.9,.9,-dot(u,uLightDir.xz)*e))+uLightCol*b*.5*smoothstep(.2,.95,e)*max(-dot(u,uLightDir.xz),0.); /* 迎光一点亮，背光一弯透亮 */
-        w2+=skyBase(reflect(-V,dn))*(f*.9+.10); w2+=uLightCol*pow(max(dot(dn,H),0.),220.)*2.6; c=mix(c,w2,in1*smoothstep(46.,24.,dc)); } }
+        w2+=skyBase(reflect(-V,dn))*(f*.9+.10); w2+=uLightCol*pow(max(dot(dn,H),0.),220.)*2.6*smoothstep(24.,12.,dc); /* 远了比像素还小，会一闪一闪 */ c=mix(c,w2,in1*smoothstep(46.,24.,dc)); } }
       c+=b*pointLights(vW,n)*1.4; c+=(b+.04)*uPulseCol*pulseAt(vW.xz); gl_FragColor=vec4(applyFog(c,vW),1.); }` });
   _padMat.userData.shared = true; return _padMat;
 }
@@ -240,7 +240,7 @@ const lotusGeo = (lo = 0) => _lotusGeo[lo] ??= (() => { // lo：远处、倒影�
 export function lotusFlowers(spots) { spots = farFirst(spots);
   const n = spots.length, r = rng(31 + Math.round(Math.abs(spots[0].z)) % 997), LF = leans(spots, s => s.s * 0.8), B = new Float32Array(n), V = new Float32Array(n * 4), P = new Float32Array(n * 3);
   _lotusMat ??= new THREE.ShaderMaterial({ uniforms: { ...G }, vertexColors: true, side: THREE.DoubleSide, vertexShader: COMMON + /* glsl */`
-    attribute vec4 aPet; attribute float iBloom; attribute vec4 iLean,iVar; attribute vec3 iPod; varying vec3 vW,vN,vC; varying float vB,vT,vX; float BL;
+    attribute vec4 aPet; attribute float iBloom; attribute vec4 iLean,iVar; attribute vec3 iPod; centroid varying vec3 vW,vN,vC; varying float vB,vT,vX; float BL;
     void main(){ vX=position.x; vec3 p,n; vec3 body=iVar.rgb, tip=vec3(1.);
       #ifdef USE_INSTANCING_COLOR
       tip=instanceColor;
@@ -262,7 +262,7 @@ export function lotusFlowers(spots) { spots = farFirst(spots);
       { float gw=smoothstep(0.,.72,BL); p*=mix(.54,1.,gw); p.xz*=mix(.86,1.,gw); } { float hs=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9,78.2)))*437.5); p*=1.-max(uQtr.w,step(hs,.6)*smoothstep(0.,1.,uQtr.z)); } // 花苞小而瘦，随着绽开才长足
       vec4 w=modelMatrix*instanceMatrix*vec4(p,1.); vec3 nn=normalize(mat3(instanceMatrix)*n); bendTip(w.xyz,nn,(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz,iLean);
       vN=nn; vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`.replace('void main', 'float p_s(float t,float L){ return t*L; }\n    void main'), fragmentShader: COMMON + FADE + /* glsl */`
-    varying vec3 vW,vN,vC; varying float vB,vT,vX;
+    centroid varying vec3 vW,vN,vC; varying float vB,vT,vX;
     void main(){ if(uClip>1.5){ gl_FragColor=vec4(1.); return; } if(uClip>.5&&vW.y<-.06) discard; melt(vW); vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n;
       // 瓣上的细脉：从基部散开、到梢头又收拢
       float ve=.5+.5*cos(vX*30.), aa=fwidth(vX*30.); vec3 vc=vC*(1.-.10*ve*smoothstep(2.2,.6,aa)*smoothstep(.05,.4,vT)*(1.-smoothstep(.8,1.,vT)));

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GeoBuilder, prim, mat, stick, V3, C, TAU, clamp, damp, angDiff, rng, lerp, smooth } from '../core/util.js';
 import { G, solidMaterial, variant } from '../core/glsl.js';
 import { make } from './things.js';
+import { lantern } from './timber.js';
 import { lotusPads } from './flora.js';
 import { Cat, DECK, NEST, SHELF } from './cat.js';
 import { blob, el, limb } from '../core/blob.js';
@@ -124,7 +125,7 @@ export class Boat {
     { const b = new GeoBuilder(), r = rng(8); for (let i = 0; i < 70; i++) { const a = r.range(0.35, 2.8), z = r.range(-0.8, 1.5); b.add(prim.sphere(5, 3), mat(Math.cos(a) * 1.03, 0.37 + Math.sin(a) * 1.36, z, r(), r() * 6, a - 1.57, 0.045, 0.006, 0.032), C(r.pick(['#ffc4d2', '#ffe6ea', '#f8a4bc'])), { stroke: 0, snow: 0 }); } const g = new THREE.Group(); add(b.build(), g); put('petals', g, 0, 0, 0); }
     put('snowman', make.snowman(), -0.4, 0.45, -2.95, 1.25, 2.6);
     { const g = new THREE.Group(), b = new GeoBuilder(); b.add(lathe([[0.07, 0], [0.13, 0.05], [0.15, 0.16], [0.1, 0.27], [0.07, 0.3], [0.085, 0.33]], 16), mat(), C('#5c4632'), { stroke: 0.3, snow: 4 }); add(b.build(), g); const L = lotusPads([{ x: 0.1, z: 0.04, s: 0.28, h: 1.05, pot: 1 }, { x: -0.1, z: -0.06, s: 0.21, h: 0.72, pot: 1 }]); g.add(L); const f = make.bud(); f.position.set(-0.03, 0.98, 0.1); g.add(f); put('leaf', g, -0.66, 0.07, 1.82, 0.8); g.userData.handles = null; }
-    put('umbrella', make.umbrella(), 0, 0, 0, 0.86); { const q = G0.umbrella; /* 伞柄长 0.95，下端插进筒里一拃 */ q.p1 = along(STAND.L - 0.14 + 0.95 * q.s); q.r1 = new THREE.Quaternion().setFromUnitVectors(UP, STAND.D).multiply(new THREE.Quaternion().setFromAxisAngle(UP, 0.4)); q.p0 = V3(0.62, 0.52, -2.15); q.r0 = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), V3(0.1, 0.5, -0.86).normalize()); q.on = true; q.k = 1; q.u = 0; q.want = 0; q.g.visible = true; } { const g = make.crane(); put('crane', g, 0.02, 2.4, -3.72, 0.85, 0.5); } { /* 落下来的那颗星，养在一碗清水里 */ const g = new THREE.Group(), b = new GeoBuilder(), o = { stroke: 0.15, snow: 4 }; b.add(lathe([[0, 0], [0.042, 0], [0.044, 0.012], [0.07, 0.03], [0.092, 0.06], [0.1, 0.088], [0.094, 0.088], [0.085, 0.06], [0.06, 0.03], [0, 0.022]], 22), mat(), C('#a9bfae'), { ...o, shade: v => 0.82 + 2.2 * v.y }); b.add(prim.cyl(20), mat(0, 0.066, 0, 0, 0, 0, 0.085, 0.003, 0.085), C('#35525c'), { stroke: 0, snow: 4 }); add(b.build(), g); put('star', g, -0.09, 0.446, -2.86); }
+    put('umbrella', make.umbrella(), 0, 0, 0, 0.86); { const q = G0.umbrella; /* 伞柄长 0.95，下端插进筒里一拃 */ q.p1 = along(STAND.L - 0.14 + 0.95 * q.s); q.r1 = new THREE.Quaternion().setFromUnitVectors(UP, STAND.D).multiply(new THREE.Quaternion().setFromAxisAngle(UP, 0.4)); q.p0 = V3(0.62, 0.52, -2.15); q.r0 = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), V3(0.1, 0.5, -0.86).normalize()); q.on = true; q.k = 1; q.u = 0; q.want = 0; q.g.visible = true; } { /* 落下来的那颗星，养在一碗清水里 */ const g = new THREE.Group(), b = new GeoBuilder(), o = { stroke: 0.15, snow: 4 }; b.add(lathe([[0, 0], [0.042, 0], [0.044, 0.012], [0.07, 0.03], [0.092, 0.06], [0.1, 0.088], [0.094, 0.088], [0.085, 0.06], [0.06, 0.03], [0, 0.022]], 22), mat(), C('#a9bfae'), { ...o, shade: v => 0.82 + 2.2 * v.y }); b.add(prim.cyl(20), mat(0, 0.066, 0, 0, 0, 0, 0.085, 0.003, 0.085), C('#35525c'), { stroke: 0, snow: 4 }); add(b.build(), g); put('star', g, -0.09, 0.446, -2.86); }
   }
   welcome(id, instant) { const q = this.guests[id]; if (!q || q.on) return false; q.on = true; q.k = instant ? 1 : 0; q.g.visible = true; return true; }
   get fwd() { return V3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); }
@@ -175,11 +176,13 @@ export class Boat {
 }
 
 /** 渔舟 / 他舟 */
-export function smallBoat(seed = 1, { canopy = true, man = false } = {}) {
+/** 别的船船头那盏小纸灯的灯心：光就从这里发出来 */
+export const BOWL = V3(0.13, 1.85, -2.78);
+export function smallBoat(seed = 1, { canopy = true, man = false, lamp = true } = {}) {
   const { gb } = hullGeo(6, 0.8, C('#3c2e24')); const r = rng(seed);
   gb.add(prim.box(), mat(0, 0.05, 0, 0, 0, 0, 1.2, 0.05, 4), C('#4a3a2a'), { stroke: 0.8 });
   if (canopy) { const N = 10, z0 = -0.5, z1 = 1.5; for (let i = 0; i < N; i++) { const a = i / N * Math.PI, a2 = (i + 1) / N * Math.PI, p = V3(Math.cos(a) * 0.82, 0.36 + Math.sin(a) * 1.05, 0), q = V3(Math.cos(a2) * 0.82, 0.36 + Math.sin(a2) * 1.05, 0), m = p.clone().add(q).multiplyScalar(0.5); gb.add(prim.box(), mat(m.x, m.y, (z0 + z1) / 2, 0, 0, Math.atan2(q.y - p.y, q.x - p.x), p.distanceTo(q) * 1.06, 0.04, z1 - z0), C(i % 2 ? '#5c482e' : '#6b5434'), { stroke: 1, snow: 4 }); } }
-  stick(gb, V3(0, 0.6, -2.3), V3(0.1, 2.2, -2.5), 0.035, 0.025, C('#3c2e24'));
+  stick(gb, V3(0, 0.6, -2.3), V3(0.1, 2.2, -2.5), 0.035, 0.025, C('#3c2e24')); if (lamp) { stick(gb, V3(0.1, 2.18, -2.5), V3(0.13, 2.26, -2.82), 0.018, 0.012, C('#3c2e24')); lantern(gb, 0.13, 2.24, -2.78, 0.88, -1.2, '#f0b878'); }
   if (man) { gb.add(lathe([[0.34, 0], [0.3, 0.3], [0.2, 0.7], [0.08, 0.82]], 10), mat(0, 0.3, 1.9), C('#6a5a40'), { stroke: 0.7 }); gb.add(lathe([[0.46, 0], [0.22, 0.15], [0, 0.3]], 14), mat(0, 1.08, 1.9), C('#9a8050'), { stroke: 0.6 }); }
   const g = new THREE.Group(); g.add(new THREE.Mesh(gb.build(), solidMaterial())); g.rotation.y = r() * TAU; return g;
 }

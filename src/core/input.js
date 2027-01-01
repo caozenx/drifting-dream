@@ -14,6 +14,8 @@ export class Input {
     const up = e => { const m = view.xy(e); const q = this.p.get(e.pointerId); this.p.delete(e.pointerId); this.pd = 0; if (!this.p.size) this.hold = false; if (this.grab === 2) this.back = true; this.grab = 0; if (q && q.b === 0 && e.type === 'pointerup' && performance.now() - q.t < 320 && Math.hypot(q.x - q.sx, q.y - q.sy) < 12) this.taps.push({ x: m.x, y: m.y }); };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', e => { e.preventDefault(); this.zoom = clamp(this.zoom * (1 + Math.sign(e.deltaY) * 0.05), 0.6, 1.7); }, { passive: false });
+    /* 触控板双指横滑在 Mac 上是“后退／前进”：琴面、菜单上都拦住，弹琴时碰到才不会把整页退走又重开。能上下滚的地方照常滚 */
+    addEventListener('wheel', e => { if (e.defaultPrevented || e.ctrlKey) return; if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.target.closest?.('.body,.paper,textarea')) e.preventDefault(); }, { passive: false });
     // 只有真在打字时才让开；拖过音量滑块后焦点还留在滑块上，方向键照样归船。按键看位置不看字符，中文输入法、大小写都不影响
     const typing = e => { const t = e.target; if (t.readOnly || t.matches?.('input,textarea') && !t.checkVisibility?.({ opacityProperty: true, visibilityProperty: true })) return false; return t.isContentEditable || t.matches?.('textarea, input:not([type=range]):not([type=checkbox]):not([type=button])'); };
     const name = e => { const c = e.code || ''; return c.startsWith('Key') ? c.slice(3).toLowerCase() : c.startsWith('Arrow') || c === 'Enter' ? c.toLowerCase() : c === 'Space' ? ' ' : (e.key || '').toLowerCase(); };

@@ -105,6 +105,7 @@ vec3 applyFog(vec3 c,vec3 wp){
 #ifdef FAR
   { float az=atan(v.x,-v.z), q=vn(vec2(az*5.+uTime*.007,hy*.030-uTime*.004))*.62+vn(vec2(az*13.-uTime*.011,hy*.075+4.))*.38;
     f=1.-(1.-f)*(1.-uFogC.z*smoothstep(.34,.66,q+.34*exp(-hy/34.)-.10*smoothstep(30.,110.,hy)));
+    { float ft=smoothstep(120.,330.,d)*(1.-smoothstep(.0,1.,hy/(14.+d*.085))); f=1.-(1.-f)*(1.-ft); } /* 山脚整个化进天边那片雾色：不然山底齐齐断在地平线上，后头亮的雾气就成了一道白条 */
     // 雨后，山谷里一团一团的云气慢慢升起来
     if(uFogC.w>.01){ float up=uTime*.045, k=vn(vec2(az*7.+3.,hy*.034-up))*.6+vn(vec2(az*17.,hy*.08-up*1.7))*.4; f=max(f,uFogC.w*smoothstep(.36,.60,k)*smoothstep(150.,30.,hy)); } }
 #else
@@ -112,6 +113,9 @@ vec3 applyFog(vec3 c,vec3 wp){
 #endif
   vec3 fd=normalize(vec3(v.x,max(v.y,0.)*.6+.015,v.z));
   vec3 sk=skyBase(fd);
+#ifdef FAR
+  sk=mix(sk,skyBase(normalize(vec3(v.x,max(v.y,0.)+.004,v.z))),smoothstep(.45,.95,f)); /* 雾盖得住的远山，就和它身后那片天一个颜色，不留一道比天还亮的边 */
+#endif
 #ifdef WF
   sk*=mix(vec3(1.),vec3(.80,.85,.89),hv*(1.-smoothstep(150.,520.,d))); // 雾里的远水比天沉一点、冷一点，水和岸才分得开
 #endif
@@ -303,7 +307,8 @@ const VERT_HEAD = /* glsl */`
 #define ORG (w.xz*.035)
 #endif
 attribute vec4 aFx; attribute vec3 aCenter;
-varying vec3 vW,vN,vC,vL,vLN; varying vec4 vFx; varying vec2 vUv; varying float vCl;
+/* 取三角形盖住的那一点来算：极细的边上若按像素正中往外推，颜色会冲得极亮，岸石、水鸟身上就凭空一闪 */
+centroid varying vec3 vW,vN,vC,vL,vLN; centroid varying vec4 vFx; centroid varying vec2 vUv; centroid varying float vCl;
 /* 一阵风走过来：宽宽一道，缓缓推过去 */
 float gustAt(vec3 w,float d){ float g=(w.z-uGust.x+w.x*.25)/d; return exp(-g*g)*uGust.y; }
 /* s：离根多远、多软（根上是 0，一点不动）；ph：这片叶子自己的拍子；o：这棵树站在哪儿，整棵同一个节拍，各棵不同。
@@ -442,7 +447,7 @@ export function solidMaterial() {
       #endif
     }`,
     fragmentShader: COMMON + FADE + /* glsl */`
-    varying vec3 vW,vN,vC,vL,vLN; varying vec4 vFx; varying vec2 vUv; varying float vCl;
+    centroid varying vec3 vW,vN,vC,vL,vLN; centroid varying vec4 vFx; centroid varying vec2 vUv; centroid varying float vCl;
     varying float vGlow;
     void main(){
       if(uClip>1.5){ gl_FragColor=vec4(1.); return; }
@@ -573,7 +578,7 @@ export function leafMaterial(tex) {
       #endif
     }`,
     fragmentShader: COMMON + FADE + /* glsl */`
-    uniform sampler2D uMap; varying vec3 vW,vN,vC; varying vec4 vFx; varying vec2 vUv; varying float vB,vCl;
+    uniform sampler2D uMap; centroid varying vec3 vW,vN,vC; centroid varying vec4 vFx; centroid varying vec2 vUv; centroid varying float vB,vCl;
     void main(){
       if(uClip>.5&&vW.y<-.06) discard; melt(vW); gCl=vCl;
       vec4 t=texture2D(uMap,vUv); float al=clamp((t.a-.4)/max(fwidth(t.a),.0001)+.5,0.,1.); if(al<.02) discard;

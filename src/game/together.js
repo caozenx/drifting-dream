@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { V3, clamp, damp, smooth, angDiff } from '../core/util.js';
 import { variant, solidMaterial } from '../core/glsl.js';
 import { L, sOf } from '../world/river.js';
-import { smallBoat } from '../world/boat.js';
+import { smallBoat, BOWL } from '../world/boat.js';
 import { person } from '../world/critters.js';
 import { SEA } from './weather.js';
 
@@ -66,7 +66,7 @@ export class Together {
       /* 收到的位置再往前推一点，看着就是连着的 */ const age = Math.min(3, (performance.now() - m.got) / 1000), o = m.o, p = o.position; let z = -m.s; z += Math.round((b.pos.z - z) / L) * L; z -= Math.cos(m.yaw) * m.v * (age + 0.4); let x = m.x - Math.sin(m.yaw) * m.v * (age + 0.4); const far = Math.abs(z - b.pos.z);
       if (far > 210 || m.cave || g.mode !== 'play' || g.cave.on) { o.visible = false; m.fresh = 0; m.p.y = -99; m.gl *= Math.exp(-dt); continue; } /* 两只船不叠在一起 */ const need = 3.7 * smooth(9, 5.5, far), dx = x - b.pos.x; if (Math.abs(dx) < need) x = b.pos.x + (m.sd ??= Math.abs(dx) > 0.5 ? Math.sign(dx) : m.n > this.me ? 1 : -1) * need; else if (far > 14) m.sd = null;
       if (!m.fresh || Math.hypot(p.x - x, p.z - z) > 40) { p.set(x, 0, z); o.rotation.y = m.yaw; m.fresh = 1; } p.x = damp(p.x, x, 1.6, dt); p.z = damp(p.z, z, 1.8, dt); p.y = -0.02 + 0.04 * Math.sin(t * 0.95 + m.ph); const w = angDiff(o.rotation.y, m.yaw); o.rotation.y += w * (1 - Math.exp(-2 * dt)); o.rotation.z = Math.sin(t * 0.7 + m.ph) * 0.025 - w * 0.08; o.visible = true; m.man.rotation.x = -0.06 - 0.05 * Math.sin(t * 1.5 + m.ph) * clamp(Math.abs(m.v) / 2); o.updateMatrixWorld();
-      m.p.set(0.1, 2.12, -2.5).applyMatrix4(o.matrixWorld); m.gl *= Math.exp(-dt * 0.55); const N = g.env.cur.night, v = (0.25 + 0.75 * N) * (0.93 + 0.07 * Math.sin(t * 5.3 + m.ph) * Math.sin(t * 2.1)), q = m.p, cl = smooth(3, 9, q.distanceTo(g.cam.position)); /* 贴着镜头时灯晕收起来，不糊住画面 */ g.aura.push([q.x, q.y, q.z, 0.9 + 0.7 * m.gl, '#ffe4b0', v * cl], [q.x, q.y, q.z, 2.8 + 4 * m.gl * cl, '#ff9a48', v * cl * (0.3 + 0.7 * m.gl)]);
+      m.p.copy(BOWL).applyMatrix4(o.matrixWorld); m.gl *= Math.exp(-dt * 0.55); const N = g.env.cur.night, v = (0.25 + 0.75 * N) * (0.93 + 0.07 * Math.sin(t * 5.3 + m.ph) * Math.sin(t * 2.1)), q = m.p, cl = smooth(3, 9, q.distanceTo(g.cam.position)); /* 贴着镜头时灯晕收起来，不糊住画面 */ g.aura.push([q.x, q.y, q.z, 0.9 + 0.7 * m.gl, '#ffe4b0', v * cl], [q.x, q.y, q.z, 2.8 + 4 * m.gl * cl, '#ff9a48', v * cl * (0.3 + 0.7 * m.gl)]);
       if (Math.abs(m.v) > 0.8 && (m.oT -= dt) < 0) { m.oT = 2.6 + Math.random() * 1.4; g.water.drop(p.x + 0.8, p.z + 2, 1, 0.35); if (far < 45) g.audio.oar(0.03 * (1 - far / 45), this.pan(m), true); }
     }
   }

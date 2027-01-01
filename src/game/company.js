@@ -1,7 +1,7 @@
 import { V3, clamp, damp, smooth, R, rr } from '../core/util.js';
 import { variant, solidMaterial } from '../core/glsl.js';
 import { hw, way } from '../world/river.js';
-import { smallBoat } from '../world/boat.js';
+import { smallBoat, BOWL } from '../world/boat.js';
 
 const API = './api/river';
 /** 同一条河上的人：雾里远远一盏船灯，是此刻也在河上的谁。不说话；你碰一下灯，那边也亮一下。
@@ -26,7 +26,7 @@ export class Company {
     if (!this.on) { this.next -= dt; if (this.w && play && this.next < 0 && !g.tog.mates && !g.mo.at && g.yr.k < 0.02 && (c.night > 0.4 || c.mist > 0.55)) this.show(); if (this.own > 0.01) this.mine(dt); return; }
     this.t += dt; if (!this.w && this.t < this.stay) this.stay = this.t; if (g.yr.k > 0.05 && this.t < this.stay) this.stay = this.t; /* 雾里不要灯点 */ const gone = this.t > this.stay, far = 58; this.D = damp(this.D, gone ? 150 : far + 7 * Math.sin(t * 0.09), gone ? 0.12 : 0.11, dt); if (gone && (this.D > 124 || this.t > this.stay + 30)) return this.hide();
     const z = b.pos.z - this.D, off = this.sd * Math.min(5.5, hw(z) * 0.32), x = way(z) + off, m = this.m; this.px = this.px == null || Math.abs(this.px - x) > 12 ? x : damp(this.px, x, 1.5, dt); m.position.set(this.px, 0.08 + 0.04 * Math.sin(t * 0.9), z); m.rotation.set(0, Math.atan2(way(z + 5) - way(z - 5), 10), Math.sin(t * 0.7) * 0.03);
-    this.p.set(this.px + 0.1, 2.12, z - 2.5); this.gl *= Math.exp(-dt * 0.55); const v = smooth(118, 96, this.D) * (0.45 + 0.55 * Math.max(c.night, g.yr.k)), f = 0.93 + 0.07 * Math.sin(t * 5.3) * Math.sin(t * 2.1), q = this.p; g.aura.push([q.x, q.y, q.z, 0.95 + 0.6 * this.gl, '#ffe4b0', v * f * 1.3], [q.x, q.y, q.z, 3.4 + 4.5 * this.gl, '#ff9a48', v * f * (0.46 + 0.6 * this.gl)], [q.x, 0.05, q.z + 1.2, 2.2 + 2 * this.gl, '#ff9a48', v * 0.16 * (1 + 2 * this.gl)]);
+    m.updateMatrixWorld(); this.p.copy(BOWL).applyMatrix4(m.matrixWorld); this.gl *= Math.exp(-dt * 0.55); const v = smooth(118, 96, this.D) * (0.45 + 0.55 * Math.max(c.night, g.yr.k)), f = 0.93 + 0.07 * Math.sin(t * 5.3) * Math.sin(t * 2.1), q = this.p; g.aura.push([q.x, q.y, q.z, 0.95 + 0.6 * this.gl, '#ffe4b0', v * f * 1.3], [q.x, q.y, q.z, 3.4 + 4.5 * this.gl, '#ff9a48', v * f * (0.46 + 0.6 * this.gl)], [q.x, 0.05, q.z + 1.2, 2.2 + 2 * this.gl, '#ff9a48', v * 0.16 * (1 + 2 * this.gl)]);
     if ((this.oT = (this.oT || 3) - dt) < 0) { this.oT = rr(3.6, 5); g.water.drop(this.px, z + 2, 1, 0.3); g.audio.oar(0.018, clamp((this.px - b.pos.x) / 20, -0.6, 0.6), true); } this.mine(dt);
   }
   mine(dt) { const g = this.g, p = g.boat.lampPos; this.own *= Math.exp(-dt * 0.7); g.aura.push([p.x, p.y, p.z, 3 + 2.6 * this.own, '#ffb060', 0.7 * this.own]); }

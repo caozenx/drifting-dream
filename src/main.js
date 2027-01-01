@@ -9,6 +9,7 @@ import * as River from './world/river.js';
 import './styles/fonts.css';
 import './styles/main.css';
 import { Game } from './game/game.js';
+import { startTrace } from './game/trace.js';
 import { setNow } from './game/almanac.js';
 import { HOLD } from './game/env.js';
 import { SEA } from './game/weather.js';
@@ -24,7 +25,7 @@ async function boot() {
   /* 重活拆成小段，干几毫秒就让出一帧：有的浏览器（iPhone 上尤其）网页一忙，加载动画就跟着停住 */
   let t0 = performance.now(); const breathe = async (ms = 7) => { if (performance.now() - t0 < ms) return; await new Promise(r => { let on = 0; const go = () => { if (!on++) r(); }; if (document.hidden) setTimeout(go); else { requestAnimationFrame(() => setTimeout(go)); setTimeout(go, 200); } }); t0 = performance.now(); };
   await breathe(0); const g = new Game(); for (const _ of g.load(cv)) await breathe();
-  if (q.has('manual')) g.manual = true;
+  startTrace(g); if (q.has('manual')) g.manual = true;
   const c = q.get('s');
   { const st = g.stream, z = -(c != null ? +c || 0 : g.alm.start()); for (let i = 0; i < 3000; i++) { st.update(z, 9); if (!st.job && !st.wait?.length && st.want(z).every(n => st.map.has(n))) break; await breathe(0); } }
   if (c != null) g.go(c, { instant: true }); else g.title();

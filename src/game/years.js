@@ -68,7 +68,7 @@ export class Years {
 
   // —— 雾天 ——
   /** 每走满一圈问一次：这一圈有没有雾。隔得太久就一定来。雾只起一小段（一分钟出头），在哪儿起不一定 */
-  lap() { const s = this.g.save; if (s.fog > 0 || s.fogIn > 0) return; if (s.loops >= 2 && (R() < 0.17 || ++s.noFog > 6)) { s.fogIn = rr(120, 2460); s.noFog = 0; } }
+  lap() { const s = this.g.save; if (s.fog > 0 || s.fogIn > 0) return; if (s.loops >= 2 && (R() < 0.14 || ++s.noFog > 7)) { s.fogIn = rr(120, 2460); s.noFog = 0; } }
   env(c) { c.fly *= 1 - 0.8 * hush(this.g.boat.pos.z);
     const k = this.k; if (k < 0.002) return; const e = smooth(0, 1, k); /* 夜雾灰蓝而暗，只剩灯；白天的雾是白的 */ c.low.lerp(this._fc ??= C('#2c3a4a'), 0.9 * e * clamp(c.night * 1.2)); c.amb.multiplyScalar(1 - 0.35 * e * clamp(c.night)); for (const n of ['top', 'mid']) c[n].lerp(c.low, 0.92 * e); c.sun.multiplyScalar(1 - 0.75 * e); c.fog = lerp(c.fog, 0.034, e); c.fogP = lerp(c.fogP, 1, e); c.fogN = lerp(c.fogN, 15, e); c.hill = lerp(c.hill, 0.85, e); c.mist = lerp(c.mist, 1, e); c.cloud *= 1 - 0.8 * e; c.stars *= 1 - e; c.galaxy *= 1 - e; c.aurora *= 1 - e; c.rainbow *= 1 - e; c.moonA *= 1 - 0.95 * e; c.glow *= 1 - 0.8 * e; c.ray *= 1 - e; c.shadow *= 1 - 0.8 * e; c.glit *= 1 - 0.8 * e; c.night = Math.max(c.night, 0.5 * e); c.rain *= 1 - 0.6 * e; c.bloom = lerp(c.bloom, Math.max(c.bloom, 0.5), e); c.wind *= 1 - 0.5 * e; }
   fog(dt, t, s) {

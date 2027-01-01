@@ -43,7 +43,7 @@ let _m; const paperMat = () => _m ??= (() => {
     cell(6, () => { write('愿', 128, 96, 178); }); cell(7, () => { write('长明', 128, 84, 124); }); tx.needsUpdate = true;
   }; document.fonts.load('80px "Zhi Mang Xing"', '平安长明愿满船清梦').then(draw, () => {});
   const s = solidMaterial(), m = s.clone(); m.uniforms = { ...s.uniforms, tInk: { value: tx } }; const rep = (a, b) => { if (!m.fragmentShader.includes(a)) throw Error('灯纸着色器对不上'); m.fragmentShader = m.fragmentShader.replace(a, b); };
-  rep('varying vec3 vW,vN,vC,vL,vLN;', 'uniform sampler2D tInk; varying vec3 vW,vN,vC,vL,vLN;');
+  rep('centroid varying vec3 vW,vN,vC,vL,vLN;', 'uniform sampler2D tInk; centroid varying vec3 vW,vN,vC,vL,vLN;');
   rep('vec3 bc=vC;', 'vec3 bc=vC; if(vUv.x>.001){ vec2 k=texture2D(tInk,vUv).rg; bc=mix(bc,bc*vec3(.95,.16,.1),k.g*.85); bc*=1.-.93*k.r; float fb=vn(vec2(vUv.x*210.,vUv.y*60.))*.6+vn(vUv*vec2(70.,260.))*.4; bc*=.94+.12*fb; }');
   rep('vec3 e=vC*em*g*fl;', 'vec3 e=bc*em*g*fl;'); m.userData.shared = true; return m; })();
 

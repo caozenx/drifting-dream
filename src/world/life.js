@@ -69,7 +69,7 @@ export class Drift {
         /* 远处的不小于一个多像素，淡一点就好，免得一闪一闪 */ float k=max(1.,1.5/max(px,.01)); vA/=mix(k,k*k,.35); sz*=k; vR=px<15.?0.:big>.3?2.+aS.y*.9:1.;
         float an=aS.x*6.28+t*(aS.y-.5)*1.6, ti=px<4.?1.:.62+.38*abs(cos(t*(.5+aS.y)+aS.x*20.)); vec2 e=position.xy*vec2(1.,ti); mv.xy+=vec2(e.x*cos(an)-e.y*sin(an),e.x*sin(an)+e.y*cos(an))*sz*(vR>.5?1.25:1.); gl_Position=projectionMatrix*mv;
         #else
-        vN=vec3(0.,1.,0.); vec4 mv=viewMatrix*vec4(p,1.); mv.xy+=position.xy*uSize*(.6+.8*aS.w); gl_Position=projectionMatrix*mv;
+        vN=vec3(0.,1.,0.); vec4 mv=viewMatrix*vec4(p,1.); float sz=uSize*(.6+.8*aS.w), px=sz*projectionMatrix[1][1]*uPxH/max(.5,-mv.z), k=max(1.,2.4/max(px,.01)); sz*=k; vA/=k*k; /* 远处的光点不小于两个多像素，亮度摊开，不会忽隐忽现地闪 */ mv.xy+=position.xy*sz; gl_Position=projectionMatrix*mv;
         #if K==3
         vA*=mix(pow(.5+.5*sin(t*(1.+aS.w)+aS.x*60.),3.),uBeat*1.15,uSync);
         #endif
@@ -132,7 +132,7 @@ export class Birds {
     const { pos, col, w, idx, nor } = shape || (kind === 'bug' ? flat(color, tip) : fowl(kind, color, tip));
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aW', new THREE.Float32BufferAttribute(w, 1)); if (nor) g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
     this.A = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.D = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.A.setUsage(THREE.DynamicDrawUsage); this.D.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iA', this.A); g.setAttribute('iD', this.D); g.instanceCount = n;
-    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...G, uE: { value: emis } }, defines: { ...(nor && { FOWL: 1 }), ...(shape && { SWALLOW: size.toFixed(5) }) }, vertexColors: true, side: THREE.DoubleSide, vertexShader: COMMON + /* glsl */`attribute vec4 iA,iD; attribute float aW; varying vec3 vW,vC,vN; varying float vS,vQ,vT;
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...G, uE: { value: emis } }, defines: { ...(nor && { FOWL: 1 }), ...(shape && { SWALLOW: size.toFixed(5) }) }, vertexColors: true, side: THREE.DoubleSide, vertexShader: COMMON + /* glsl */`attribute vec4 iA,iD; attribute float aW; centroid varying vec3 vW,vC,vN; varying float vS,vQ,vT;
       void main(){ vC=color; vec4 A=iA; float roll=0.;
         #ifdef SWALLOW
         roll=iA.w; A.w=SWALLOW; /* 燕子都一般大，这一格改记侧身多少 */
@@ -158,7 +158,7 @@ export class Birds {
         float open=clamp(f*3.,0.,1.); float fz=uTime*8.+float(gl_InstanceID)*2.3, a=(sin(fz)*.46+.04)*open, a2=(sin(fz-.9)*.62-.06)*open; float ww=abs(aW); p.y+=(sin(a)*min(ww,.6)+sin(a2)*max(ww-.6,0.))*A.w; p.z+=max(ww-.5,0.)*(.18+.14*cos(fz))*open*A.w; p.x=mix(sign(aW)*.09*A.w*step(.01,ww)+position.x*A.w*(1.-step(.01,ww)),p.x*cos(a),open); if(open<.5&&ww>.01) p.z+=ww*.35*A.w; vT=0.; vec3 n=vec3(0.,1.,0.);
         #endif
         vec3 F=normalize(iD.xyz+vec3(0.,0.,1e-4)); vec3 R=normalize(cross(vec3(0.,1.,0.),F)); vec3 U=cross(F,R); if(roll!=0.){ float cr=cos(roll), sr=sin(roll); vec3 R0=R; R=R0*cr+U*sr; U=U*cr-R0*sr; } vec3 w=A.xyz+R*p.x+U*p.y-F*p.z; vW=w; vN=R*n.x+U*n.y-F*n.z; vS=.75+.25*cos(a); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
-      fragmentShader: COMMON + FADE + `uniform float uE; varying vec3 vW,vC,vN; varying float vS,vQ,vT; void main(){ if(uClip>1.5){ gl_FragColor=vec4(1.); return; } if(uClip<.5&&ign()>=smoothstep(1.5,4.5,distance(vW,uCamPos))) discard; if(uClip<.5&&ign()>=mix(1.-smoothstep(70.,104.,distance(vW,uCamPos)),1.,smoothstep(0.,.5,vQ))) discard; if(uClip>.5&&vW.y<0.) discard;
+      fragmentShader: COMMON + FADE + `uniform float uE; centroid varying vec3 vW,vC,vN; varying float vS,vQ,vT; void main(){ if(uClip>1.5){ gl_FragColor=vec4(1.); return; } if(uClip<.5&&ign()>=smoothstep(1.5,4.5,distance(vW,uCamPos))) discard; if(uClip<.5&&ign()>=mix(1.-smoothstep(70.,104.,distance(vW,uCamPos)),1.,smoothstep(0.,.5,vQ))) discard; if(uClip>.5&&vW.y<0.) discard;
         #ifdef FOWL
         vec3 N=normalize(vN); bool und=dot(N,uCamPos-vW)<0.; if(und) N=-N; /* 鸟身的坐标是左手系，不能靠正反面来分朝向 */ float dl=dot(N,uLightDir), th=smoothstep(.1,.5,vT)*.5*max(-dl,0.); /* 翅膀薄，背着光也透一点 */ vec3 bc=vC;
         #ifdef SWALLOW

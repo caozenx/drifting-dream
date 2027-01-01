@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GeoBuilder, V3, C, mat, prim, stick, clamp, R } from '../core/util.js';
+import { GeoBuilder, V3, C, mat, prim, stick, clamp, smooth, R } from '../core/util.js';
 import { cx, hw, height, terrain } from '../world/river.js';
 import { Floats } from '../world/things.js';
 
@@ -60,7 +60,7 @@ export class Bottles {
     const g = this.g, play = g.mode === 'play'; if (this.on) { if (this.stock === null && (this.fetchT -= dt) < 0) { this.stock = []; this.fetch(); } if (play && !g.mo.at && g.boat.speed > 0.5) this.next -= dt; if (play && this.next < 0) { if (this.stock?.length && !this.full) { this.spawn(); this.next = 90 + R() * 90; } else this.next = 20; if (!this.stock?.length && this.stock) { this.stock = null; this.fetchT = 60; } } }
     if (this.p) { const p = this.p; this.pt += dt; p.gl = Math.max(p.gl, 0.5); for (const n of this.notes) if (!n.f && this.pt >= n.t) { n.f = 1; this.ring(p, n.d, 1); g.pulse(p.x, p.z, { sp: 5, k: 0.12, d: 4 }); } /* 唱着的时候，随船走一程 */ p.vz += ((g.boat.pos.z - 5 - p.z) * 0.5 - p.vz) * Math.min(1, dt); p.vx += ((g.boat.pos.x + (p.x > g.boat.pos.x ? 3.6 : -3.6) - p.x) * 0.3 - p.vx) * Math.min(1, dt); if (this.pt > this.last) { this.p = null; g.audio.setDuck(1, 3); if (p.msg.y) g.let.offer(p.msg); p.msg = null; p.gone = 30; } }
     this.hum(dt); if (!this.f.b.length) { if (this.f.mesh.visible) { this.f.update(dt, t, g.boat, terrain); this.f.mesh.visible = false; } return; } this.f.mesh.visible = true;
-    for (const b of this.f.b) { if (b.gone && (b.gone -= dt) < 0) b.dead = true; if (b.msg && !b.sing && b !== this.h) { b.wk = (b.wk ?? 2) - dt; if (b.wk < 0) { /* 偶尔一闪，竹筒碰水轻轻一声 */ b.wk = 3.5 + R() * 3; b.gl = 0.75; const d = Math.hypot(b.x - g.boat.pos.x, b.z - g.boat.pos.z); if (d < 26 && play) g.audio.chime(g.audio.deg(10), 0.035 * (1 - d / 26), clamp((b.x - g.boat.pos.x) / 14, -0.7, 0.7)); g.spark(V3(b.x, 0.35, b.z), { c: '#fff4d0', s: 0.34, a: 0.8, life: 1.6 }); } } if (b.z > g.boat.pos.z + 50 && b.it) b.it.dead = true; }
+    for (const b of this.f.b) { if (b.gone && (b.gone -= dt) < 0) b.dead = true; if (b.msg && !b.sing && b !== this.h) { b.wk = (b.wk ?? 2) - dt; const d = Math.hypot(b.x - g.boat.pos.x, b.z - g.boat.pos.z); /* 近处才透一点光，像呼吸一样慢慢亮、慢慢暗；远了竹筒都看不清，不发光，免得水上凭空一闪 */ b.gl = Math.max(b.gl, 0.42 * smooth(24, 12, d) * Math.pow(0.5 + 0.5 * Math.sin(t * 1.1 + b.ph), 2)); if (b.wk < 0) { b.wk = 3.5 + R() * 3; if (d < 26 && play) g.audio.chime(g.audio.deg(10), 0.035 * (1 - d / 26), clamp((b.x - g.boat.pos.x) / 14, -0.7, 0.7)); } } if (b.z > g.boat.pos.z + 50 && b.it) b.it.dead = true; }
     const n0 = this.f.b.length; this.f.update(dt, t, g.boat, terrain); if (this.f.b.length !== n0) g.touch.sweep();
   }
 }
