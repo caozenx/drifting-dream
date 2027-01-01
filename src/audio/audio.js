@@ -84,7 +84,7 @@ export class Audio {
   /** 服务器版：标题页停留时先把常用的声音取到浏览器缓存里 */
   async warm() { for (const id of ['b_lap', 'b_dawn', 'b_brook', 'splash_1', 'drop_2', 'harp_C3', 'harp_G3', 'harp_C5']) { const u = FILES[`./pack/${id}.mp3`]; if (u && !u.startsWith('data:')) await fetch(u).then(r => r.arrayBuffer()).catch(() => {}); } }
   async load() {
-    const rank = id => /^(zheng|splash|drop|b_lap)/.test(id) ? 0 : /^(harp|yin|oriole|robin|warbler|thrush|xiao)/.test(id) ? 1 : 2;
+    const rank = id => /^(zheng|splash|oar|drop|b_lap)/.test(id) ? 0 : /^(harp|yin|oriole|robin|warbler|thrush|xiao)/.test(id) ? 1 : 2;
     const ids = Object.keys(FILES).map(k => k.slice(7, -4)).filter(id => !id.startsWith('b_')).sort((a, b) => rank(a) - rank(b));
     for (let i = 0; i < ids.length; i += 6) await Promise.all(ids.slice(i, i + 6).map(async id => { const b = await this.decode(id); if (b) this.B[id] = b; }));
   }
@@ -148,7 +148,11 @@ export class Audio {
   leafDrop(size = 0.5, v = 0.12, pan = 0, t = 0) { this.any('tap', 5, { v: v * 1.3, pan, t, rate: 1.35 - size * 0.75 + Math.random() * 0.12, lp: 5200 - size * 2600 }); }
   rustle(v = 0.2, pan = 0, soft = 0.5, t = 0) { this.any('rustle', 3, { v, pan, t, rate: 0.8 + Math.random() * 0.35, lp: 9000 - soft * 6000, atk: 0.03 + soft * 0.08 }); }
   wings(n = 6, v = 0.1, pan = 0) { if (!this.on) return; const t = this.ctx.currentTime; for (let i = 0; i < Math.min(12, n * 2); i++) this.any('rustle', 3, { v: v * (1 - i / 16), pan: pan + Math.random() * 0.4 - 0.2, t: t + i * 0.105 + Math.random() * 0.05, rate: 1.5 + Math.random() * 0.5, lp: 3000, atk: 0.02 }); }
-  oar(v = 0.09, pan = 0, far = false) { if (!this.on) return; const t = this.ctx.currentTime, out = far ? this.dry : this.near; this.shot('splash_1', { v, rate: 0.72 + Math.random() * 0.12, lp: 1900, pan, atk: 0.12, out }); this.drop(v * 0.5, pan, t + 0.7 + Math.random() * 0.3, 0.6, far ? this.sfx : out); if (Math.random() < 0.6) this.drop(v * 0.35, pan, t + 1.05 + Math.random() * 0.3, 0.3, far ? this.sfx : out); }
+/** 橹在水里带过去的一声，是真的湖水声：T 是摇这半下要多久，划到一半、最快的时候最响。不连着放同一段 */
+  oar(v = 0.09, pan = 0, far = false, T = 0) {
+    if (!this.on) return; let k = 1 + Math.random() * 4 | 0; if (k >= this.oarK) k++; this.oarK = k; const rate = (T ? Math.min(1.12, Math.max(0.86, 1.25 / T)) : 0.95) * (0.95 + Math.random() * 0.1), out = far ? this.dry : this.near, g = Math.min(1.4, this.gainOf?.('water') ?? 1);
+    this.shot('oar_' + k, { v: v * 1.5 * g, rate, lp: far ? 1300 : 2600, pan, t: this.ctx.currentTime + Math.max(0, T / 2 - 0.55 / rate), out }); if (Math.random() < 0.35) this.drop(v * 0.3 * g, pan, this.ctx.currentTime + (T || 1) * (0.9 + Math.random() * 0.2), 0.4, far ? this.sfx : out); /* 橹叶上偶尔滴下一两滴 */
+  }
   /** 一粒雪落在篾篷上：极轻极短的一声沙 */
   flake(v = 0.01) {
     if (!this.on || this.voices > 30) return; const c = this.ctx, t = c.currentTime + Math.random() * 0.08, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(), d = 0.018 + Math.random() * 0.05; n.buffer = this._hiss(); f.type = 'bandpass'; f.Q.value = 0.9; f.frequency.value = 2600 + Math.random() * 3800; p.pan.value = Math.random() * 1.1 - 0.55;

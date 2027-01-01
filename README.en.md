@@ -168,5 +168,5 @@ Recordings, fonts and three.js keep their own licences, listed in [NOTICE.md](NO
 ## Credits
 
 - Instruments: [VCSL](https://github.com/sgossner/VCSL) (CC0)
-- Nature recordings: US National Park Service (public domain) and Wikimedia Commons (public domain / CC0)
+- Nature recordings: US National Park Service (public domain) and Wikimedia Commons (public domain / CC0); the sound of the oar is cut from one of the lake-wave recordings
 - Fonts: Ma Shan Zheng, Zhi Mang Xing, LXGW WenKai (SIL OFL)
