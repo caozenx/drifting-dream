@@ -3,6 +3,7 @@ import { V3, TAU, clamp, lerp, smooth, damp, angDiff, R, rr } from '../core/util
 import { fadeIn } from '../core/glsl.js';
 import { rigMat, step } from '../world/rig.js';
 import { make, beast, ready } from '../world/beasts.js';
+import { wingPose } from '../world/pelican.js';
 import { L, cx, hw, height } from '../world/river.js';
 import { crest, damH, GAP } from '../world/dam.js';
 import { Folk, cast } from '../world/folk.js';
@@ -74,7 +75,7 @@ const egretPose = (a, t) => {
 const pelicanPose = (a, t) => {
   const { r, k } = a.rig, u = a.sc, dip = smooth(0, 0.16, u) * smooth(0.42, 0.3, u), dr = smooth(0.34, 0.46, u) * smooth(0.78, 0.68, u), gu = smooth(0.72, 0.8, u) * smooth(1, 0.92, u), full = smooth(0.14, 0.28, u) * smooth(0.9, 0.5, u), rest = 1 - Math.max(dip, dr, gu), bk = a.w.rest; a.lift = 0.012 * S(t * 1.6 + a.ph); a.pit = 0.015 * S(t * 1.3 + a.ph) - 0.07 * dip;
   put(r[0], 0); put(r[1], -rest * 0.25 * bk - 1.0 * dip - 0.1 * dr, a.look * 0.2, 0); put(r[2], rest * 0.95 * bk - 0.95 * dip + 0.1 * gu, a.look * 0.25, 0); put(r[3], -rest * 0.75 * bk + 0.35 * dip - 0.2 * dr + 0.15 * gu, a.look * 0.3, 0); put(r[4], -0.2 * bk * rest + 0.55 * dip - 0.55 * dr + 0.95 * gu + 0.03 * S(t * 9) * gu, a.look * 0.35, 0);
-  put(r[5], -0.42 * dip - 0.07 * full - 0.1 * a.yawn, 0, 0); put(k[5], 1 + 2.1 * full + 0.5 * dip, 1 + 3.2 * full, 1); wings(a.rig, a.w.wing, a.w.wing * (0.2 + 0.5 * S(a.fl))); const pd = S(t * 3.2 + a.ph) * clamp(a.v * 2); put(r[10], 0.4 * pd, 0, 0); put(r[12], -0.4 * pd, 0, 0); put(r[11], 0); put(r[13], 0); put(r[14], 0.12 * tic(t, a.ph, 5, 0.7) * S(t * 18), 0.2 * tic(t, a.ph, 5, 0.7) * S(t * 15), 0); fishOn(a.rig, false);
+  put(r[5], -0.42 * dip - 0.07 * full - 0.1 * a.yawn, 0, 0); put(k[16], 1 + 1.5 * full + 0.5 * dip, 1 + 2.4 * full, 1); { const w = a.w.wing, h = w > 0.3 ? K : 1; for (const s of [-1, 1]) wingPose(a.rig, s, w, w * (0.25 + 0.55 * S(a.fl)), w * 0.5 * S(a.fl - 0.9)); put(k[17], h, h, h); } const pd = S(t * 3.2 + a.ph) * clamp(a.v * 2); put(r[10], 0.4 * pd, 0, 0); put(r[12], -0.4 * pd, 0, 0); put(r[11], 0); put(r[13], 0); put(r[14], 0.12 * tic(t, a.ph, 5, 0.7) * S(t * 18), 0.2 * tic(t, a.ph, 5, 0.7) * S(t * 15), 0); fishOn(a.rig, false);
 };
 /** 鸬鹚：左顾右盼、张翅晾干、伸直了颈扎进水里 */
 export const cormorantPose = (rig, t, ph, { dry = 0, look = 0, dive = 0, swim = 0, fish = false, gulp = 0 }) => { const { r } = rig, tw = tic(t, ph, 5.1, 0.5) * S(t * 24); put(r[0], 0.1 * dry - 0.5 * swim, 0, 0); put(r[1], -0.25 * (1 - dive) * (0.5 + 0.5 * S(t * 0.37 + ph)) - 0.7 * dive + 0.4 * swim, look * 0.2, 0); put(r[2], 0.85 * (1 - dive) * (0.5 + 0.5 * S(t * 0.37 + ph)) - 0.3 * dive, look * 0.3, 0); put(r[3], -0.7 * (1 - dive) * (0.5 + 0.5 * S(t * 0.37 + ph)), look * 0.35, 0); put(r[4], 0.06 * S(t * 1.1 + ph) + 0.3 * dive + 0.95 * gulp, look * 0.4, 0.12 * tw); put(r[5], -0.3 * gulp, 0, 0); wings(rig, dry, dry * (0.1 + 0.035 * S(t * 2.3 + ph) + 0.1 * tic(t, ph, 4.3, 0.9) * S(t * 11)), 0.95 * dry, dry * (0.02 - 0.12 * S(t * 2.3 + ph - 0.6))); const pd = swim * S(t * 7 + ph); put(r[10], 0.5 * pd); put(r[12], -0.5 * pd); put(r[11], 0); put(r[13], 0); put(r[14], 0.25 * tw, 0.3 * tw, 0); fishOn(rig, fish, t); rig.solve(); };

@@ -80,6 +80,8 @@ export class Boat {
     for (let k = 0; k < 3; k++) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, a2 = (i + 1) / 16 * TAU, R = 0.17 - k * 0.03, y = 0.47 + k * 0.034; stick(gb, V3(0.36 + Math.cos(a) * R, y, 3.1 + Math.sin(a) * R), V3(0.36 + Math.cos(a2) * R, y, 3.1 + Math.sin(a2) * R), 0.02, 0.02, C(i % 2 ? '#c0a468' : '#a48a54'), { n: 5, ...soft }); } yield;
     for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const z = -0.8 + i * 0.46; stick(gb, V3(s * 1.02, 0.42, z), V3(s * 1.05, 0.84, z), 0.017, 0.015, C('#b48c50'), { n: 5, ...dry }); if (i < 5) stick(gb, V3(s * 1.05, 0.82, z), V3(s * 1.05, 0.82, z + 0.46), 0.018, 0.018, C('#b48c50'), { n: 5, ...dry }); } yield;
     gb.add(blob([el(1.1, 0.62, 0.9, 0.065, 0.075, 0.065, 0.03), el(1.1, 0.74, 0.9, 0.042, 0.045, 0.042, 0.03)], 0.018, () => [1, 1, 1]), mat(), C('#d89c48'), soft); yield;
+    /* 船头搭一条横板，两头搁在船舷上用绳缠住：鹈鹕歇在这儿 */
+    gb.add(prim.box(), mat(0, 0.892, -3.25, 0, 0, 0, 1.44, 0.045, 0.2), C('#8a6238'), { stroke: 2.5, snow: 0.45 }); for (const s of [-1, 1]) for (const q of [-0.05, 0, 0.05]) stick(gb, V3(s * (0.64 + q * 0.3), 0.922, -3.25 - 0.11), V3(s * (0.64 + q * 0.3), 0.922, -3.25 + 0.11), 0.011, 0.011, C('#b89a62'), { n: 5, ...soft }); yield;
     this.hull = add(gb.build()); this.hull.renderOrder = 0.3; this.hull.material = variant(sm, 'HULL'); const crew = this.crewMat = variant(variant(sm, 'HULL'), 'CREW'); // 先船壳，再隔水面，再水
     yield;
     { /* 舱里的隔水面：只占深度、不着色，水就画不进船里 */ const U = 40, pos = [], ix = []; for (let j = 0; j <= U; j++) { const t = (j / U * 2 - 1) * 0.915, k = clamp((WL + 0.10 - keel(t)) / (sheer(t) - keel(t))), s = Math.pow(k, 1 / 2.3), x = Math.max(0, hw(t) * Math.sin(s * Math.PI / 2) * (1 + 0.05 * s) - 0.012); pos.push(-x, 0, -t * 4, x, 0, -t * 4); if (j < U) { const a = j * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); this.plug = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide })); this.plug.position.y = WL + 0.12; /* 比船最沉、最晃时的水位还高一点 */ this.plug.renderOrder = 0.4; this.plug.layers.set(1); this.plug.castShadow = false; this.tilt.add(this.plug); } yield;
@@ -133,6 +135,7 @@ export class Boat {
     }
   }
   /** steer: 目标航向(弧度)|null, thr: 0..1 */
+  nudge(v) { this.nv = (this.nv || 0) + v * 0.035; }
   update(dt, t, { steer, thr, terrain, water, drift = 0.35, blockers = [], own = false, helm = 0, soft = false }) { // own：有人在掌舵，船头只听他的
     const target = thr < 0 ? thr * this.maxSpeed * 0.62 : Math.max(thr * this.maxSpeed, drift);
     const push = own && thr > 0 && target > this.speed; this.speed = damp(this.speed, target, push ? 0.8 : thr > 0 ? 0.55 : thr < 0 ? 0.9 : 0.4, dt); if (push) /* 有人撑一篙：起步就走，再慢慢加到顶 */ this.speed = Math.min(target, this.speed + (this.speed < 0 ? 5 : 2.4 * smooth(4.2, 1.2, this.speed)) * dt);
@@ -147,10 +150,11 @@ export class Boat {
     }
     for (const b of blockers) { const dx = nx - b.x, dz = nz - b.z, d = Math.hypot(dx, dz), R = b.r + 1.4; if (d < R && d > 0.01) { nx = b.x + dx / d * R; nz = b.z + dz / d * R; this.hit = 0.5; } }
     this.pos.x = nx; this.pos.z = nz;
+    /* 船头落了只大鸟，轻轻沉一沉 */ this.nv = ((this.nv || 0) - (this.nod || 0) * 14 * dt) * Math.exp(-2.2 * dt); this.nod = (this.nod || 0) + this.nv * dt;
     // 起伏
     const bob = Math.sin(t * 1.05) * 0.045 + Math.sin(t * 1.7 + 1) * 0.02; this.pos.y = bob - WL + this.lift; G.uDraft.value = -this.pos.y; this.plug.visible = this.lift < 0.05;
     this.bank = damp(this.bank, -this.turn * 0.12 * Math.min(1, this.speed / 4), 2, dt);
-    this.root.rotation.y = this.yaw; this.tilt.rotation.z = Math.sin(t * 0.8) * 0.018 + this.bank; this.tilt.rotation.x = Math.sin(t * 0.93 + 2) * 0.012 + this.speed * 0.0022 + (this.pitch || 0);
+    this.root.rotation.y = this.yaw; this.tilt.rotation.z = Math.sin(t * 0.8) * 0.018 + this.bank; this.tilt.rotation.x = Math.sin(t * 0.93 + 2) * 0.012 + this.speed * 0.0022 + (this.pitch || 0) - (this.nod || 0);
     // 摇橹
     this.rowing = damp(this.rowing, Math.abs(thr) > 0.05 ? 1 : 0, 1.6, dt); this.phase += dt * (1.3 + this.speed * 0.18) * (0.15 + this.rowing); const s = Math.sin(this.phase); { const n = Math.floor(this.phase / Math.PI - 0.5); if (n !== this.beat) { this.beat = n; if (this.rowing > 0.3) this.onBeat?.(n & 1 ? 1 : -1, Math.PI / ((1.3 + this.speed * 0.18) * (0.15 + this.rowing))); } } /* 橹摇到头，往回带 */
     const go = 0.2 + this.rowing, sw = Math.cos(this.phase); this.oar.quaternion.setFromAxisAngle(UP, s * 0.085 * go).multiply(QT.setFromAxisAngle(this.oarD, sw * 0.3 * this.rowing)); this.man.rotation.set(-0.03 - 0.03 * this.rowing * sw, -0.75 + s * 0.13 * go, -s * 0.05 * go); this.reach();

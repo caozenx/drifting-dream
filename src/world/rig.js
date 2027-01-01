@@ -11,10 +11,10 @@ export const NB = 18;
 G.uBone = { value: Array.from({ length: NB }, () => new THREE.Matrix4()) };
 let _mat; export const rigMat = () => _mat ??= variant(variant(solidMaterial(), 'DR'), 'RIG');
 
-/** parts: [[骨, 泥团]…]；bits: [[骨, b => …]…] 眼、角、喙、爪这些硬的小件；crisp：不跟旁边软软混在一起的骨（下颌） */
-export function* skin(parts, cell, color, bits = [], { soft = 1.5, crisp = [], ...opt } = {}) {
+/** parts: [[骨, 泥团]…]；bits: [[骨, b => …]…] 眼、角、喙、爪这些硬的小件；crisp：不跟旁边软软混在一起的骨（下颌）；wide：彼此过渡得格外长的骨（下喙与喉囊） */
+export function* skin(parts, cell, color, bits = [], { soft = 1.5, crisp = [], wide = [], ...opt } = {}) {
   const body = yield* blobs(parts.map(p => p[1]), cell, color, { snow: 4, stroke: 0.1, ...opt }), by = new Map(); for (const [i, e] of parts) by.has(i) ? by.get(i).push(e) : by.set(i, [e]);
-  const P = body.attributes.position, L = [...by], W = []; for (let v = 0; v < P.count; v++) { const x = P.getX(v), y = P.getY(v), z = P.getZ(v); let a = 1e9, b = 1e9, ia = 0, ib = 0; for (const [i, e] of L) { const d = field(e, x, y, z); if (d < a) { b = a; ib = ia; a = d; ia = i; } else if (d < b) { b = d; ib = i; } } W.push(ia, ib, 1 / (1 + Math.exp((a - b) / (cell * (crisp.includes(ia) || crisp.includes(ib) ? 0.4 : soft))))); if (v % 900 === 899) yield; }
+  const P = body.attributes.position, L = [...by], W = []; for (let v = 0; v < P.count; v++) { const x = P.getX(v), y = P.getY(v), z = P.getZ(v); let a = 1e9, b = 1e9, ia = 0, ib = 0; for (const [i, e] of L) { const d = field(e, x, y, z); if (d < a) { b = a; ib = ia; a = d; ia = i; } else if (d < b) { b = d; ib = i; } } W.push(ia, ib, 1 / (1 + Math.exp((a - b) / (cell * (wide.includes(ia) && wide.includes(ib) ? 2.4 : crisp.includes(ia) || crisp.includes(ib) ? 0.4 : soft))))); if (v % 900 === 899) yield; }
   const list = [body]; for (const [i, f, m] of bits) { const b = new GeoBuilder(); f(b); const g = b.build(); if (m) g.applyMatrix4(m); list.push(g); for (let v = 0; v < g.attributes.position.count; v++) W.push(i, i, 1); } yield;
   const g = merge(list); g.setAttribute('aB', new THREE.Float32BufferAttribute(W, 3)); g.boundingSphere.radius *= 1.5; return g;
 }
