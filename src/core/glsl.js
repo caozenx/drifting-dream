@@ -188,7 +188,11 @@ vec3 inkLightL(vec3 base,vec3 n,vec3 wp,vec3 lp,vec3 ln,float stroke,float snowA
     float h0=h1.x+.5*h2.x; vec2 g=-(h1.yz*.205+h2.yz*.19)*(.5+1.3*stroke)*nr; n=normalize(n+(an.y>.6?vec3(g.x,0.,g.y):(an.x>an.z?vec3(0.,g.y,g.x):vec3(g.x,g.y,0.)))); base*=1.+(h0-.75)*.34*nr*(.4+stroke); }
 #endif
   // 皴法：沿坡面拉伸的噪声 → 墨线
+#ifdef GROUND
+  vec2 sp=mat2(.8,.6,-.6,.8)*lp.xz*.62; /* 平地上没有高低可顺，改成一团团的深浅，不然会拉成平行的长道 */
+#else
   vec2 sp=vec2(dot(lp,vec3(.8,.0,.6)),lp.y*.35);
+#endif
   stroke*=smoothstep(260.,40.,dc)*.8+.2;
 #if !defined(SLIM)&&!defined(ROCK)
   if(stroke>.02&&uClip<.5){ float st=vn(sp*1.7+vn(sp*.6)*3.); st=smoothstep(.35,.75,st); base*=mix(1.,.62+.5*st,stroke); }
@@ -453,7 +457,7 @@ export function solidMaterial() {
       #ifdef GROUND
       { float d=distance(vW,uCamPos), q=smoothstep(70.,15.,d), hh=vW.y; float m1=uClip>.5?vn(vW.xz*.7):fbm(vW.xz*.35), m2=d<140.?vn(vW.xz*2.3):.5;
         float gr=smoothstep(.35,1.1,hh+m1*.9-.3)*smoothstep(.55,.8,n.y); vec3 G1=mix(vec3(.13,.19,.07),vec3(.27,.31,.11),m1)*(.7+.6*m2); bc=mix(bc,mix(bc,G1,.62),gr);
-        if(q>.01&&uClip<.5) bc*=1.+(vn(vec2(vW.x*26.+m2*3.,vW.z*9.))-.5)*.75*gr*q;                             // 草丝
+        if(q>.01&&uClip<.5) bc*=1.+(vn(mat2(.8,.6,-.6,.8)*vW.xz*15.+vec2(m2,m1)*5.)-.5)*.6*gr*q;                             // 草丛：一簇簇的，不朝一个方向
         float sz=smoothstep(.95,.35,hh+m1*.7+m2*.35)*q; if(sz>.01&&uClip<.5){ float bd=9.,b2=9.,hid=0.; vec2 sp=mat2(.8,.6,-.6,.8)*vW.xz*4.3+vec2(m1,m2)*.5, ip=floor(sp), fp=fract(sp); // 岸边卵石：大小不一，挤在一起
           for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g=vec2(float(i),float(j)); float h=h21(ip+g); vec2 dv=g+vec2(h,h21(ip+g+7.3))-fp; float dd=length(dv)*(.75+.6*h21(ip+g+3.1)); if(dd<bd){ b2=bd; bd=dd; hid=h; } else b2=min(b2,dd); }
           float eg=smoothstep(.02,.22,b2-bd); vec3 pcx=mix(vec3(.17,.165,.155),vec3(.34,.31,.265),hid*hid)*(.55+.45*eg)*(1.1-.5*bd); bc=mix(bc,pcx,sz*(.55+.45*eg)); }
