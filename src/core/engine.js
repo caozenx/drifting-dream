@@ -134,6 +134,8 @@ export class Engine {
   }
 
   /** 预先编译：要按真正画的那种画布来编，否则编出来的用不上。返回一个“都好了没有”的问法 */
+  /** 把一件东西先送进显卡：画在一张看不见的小图上 */
+  feed(m) { const r = this.renderer, t = r.getRenderTarget(), v = m.visible, f = m.frustumCulled, k = m.layers.mask, K = [], C = this.feedC ??= new THREE.PerspectiveCamera(), T = this.feedT ??= new THREE.WebGLRenderTarget(4, 4); for (const c of m.children) { K.push([c, c.visible]); c.visible = false; } m.visible = true; m.frustumCulled = false; m.layers.set(0); r.setRenderTarget(T); r.render(m, C); r.setRenderTarget(t); m.visible = v; m.frustumCulled = f; m.layers.mask = k; for (const [c, q] of K) c.visible = q; }
   precompile(obj) {
     const r = this.renderer, t = r.getRenderTarget(), P = []; r.setRenderTarget(this.rt); const ms = r.compile(obj, this.camera, obj === this.scene ? null : this.scene); r.setRenderTarget(t);
     for (const m of ms) { const p = r.properties.get(m).currentProgram; if (p && !P.includes(p)) P.push(p); } return () => P.every(p => p.isReady());

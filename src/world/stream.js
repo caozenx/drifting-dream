@@ -123,6 +123,8 @@ export class Stream {
   }
   /** 这一段远近两档要用的着色器都先编上 */
   cook(c) { const f = this.ctx.compile; if (!f) return null; c.set(0); const a = f(c.group); c.set(1); const b = f(c.group); return () => a() && b(); }
+  /** 人在洞里时外头不画：新造好的景物趁这时一帧送几件进显卡，出洞那一下才不顿 */
+  feed(engine, n = 2) { const Q = this.fq ??= { s: new WeakSet(), l: [] }; if (!engine) { for (const c of this.map.values()) if (c.done) Q.s.add(c); return; } /* 在外头就画过的不必再送 */ if (!Q.l.length) for (const c of this.map.values()) if (c.done && !Q.s.has(c)) { Q.s.add(c); c.group.traverse(m => { if (m.isMesh && m.geometry?.attributes.position) Q.l.push(m); }); break; } while (n-- > 0 && Q.l.length) engine.feed(Q.l.pop()); }
   /** 一次造完眼前所有（开场、跳转时用） */
   fill(z) { for (let i = 0; i < 40; i++) { this.update(z, 400); if (!this.job && this.want(z).every(n => this.map.has(n))) break; } }
   /** 分遍裁剪：阴影只画舟边，倒影只画近岸且用简模，主画面才用全细节 */

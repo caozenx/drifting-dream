@@ -29,13 +29,15 @@ const stoneGeo = () => memo('stone', () => {
 /* 灯室里的光：天黑才慢慢亮起来 */
 const glowGeo = () => memo('glow', () => { const b = new GeoBuilder(); b.add(prim.cyl(6), mat(0, 0.33, 0, 0, 0, 0, 0.36, 0.66, 0.36), C('#ffc27a'), { emis: -2.1, ...Z0 }); return b.build(); });
 
-/** 六角水榭：石柱撑着木台，五面美人靠，一面接折桥 */
+/* 水里的木桩：粗些、颜色深，贴水的一截常年湿着，近乎黑；这样入水的地方和倒影连得上 */
+const PILE = '#5a4231', wetPile = { stroke: 0.9, snow: 0, shade: v => clamp(0.42 + v.y * 1.5, 0.42, 1) };
+/** 六角水榭：木桩撑着木台，五面美人靠，一面接折桥 */
 const pavGeo = () => memo('pav', () => {
   const b = new GeoBuilder(), W = { ...WOODS[2], col: '#7e4f3a', beam: '#6c4434', board: '#94694a' }, p = sub(b, 0, 0, 0, Math.PI / 6), R = 3.0, A = R * Math.cos(Math.PI / 6), D = 0.72, r = rng(19), lamps = [];
   /* 台 */ p.add(prim.cyl(6), mat(0, D - 0.07, 0, 0, Math.PI / 6, 0, 3.75, 0.14, 3.75), C('#8d745a'), { stroke: 0.9, snow: 1 }); p.add(prim.cyl(6), mat(0, D - 0.24, 0, 0, Math.PI / 6, 0, 3.6, 0.22, 3.6), C('#5e4534'), GR);
   for (let i = -8; i <= 8; i++) { const x = i * 0.36, u = Math.abs(x) + 0.17, L = 2 * (3.68 - u / Math.sqrt(3)); if (u < 3.2) box(b, x, D + 0.008, 0, 0.345, 0.03, L, C('#9a7c5c').multiplyScalar(r.range(0.86, 1.1)), { stroke: 0.95, snow: 1 }); }
   for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * TAU, m = (i + 1) / 6 * TAU, x = Math.sin(a) * R, z = Math.cos(a) * R, q = sub(p, Math.sin(m) * A, 0, Math.cos(m) * A, m);
-    p.add(prim.taper(8, 0.9), mat(x * 1.08, -1.5, z * 1.08, 0, 0, 0, 0.21, 4.0, 0.21), C('#8c887e'), { stroke: 0.8, snow: 0, shade: v => clamp(0.5 + v.y * 0.9, 0.45, 1) }); post(p, x, D, z, 2.95, 0.135, W.col);
+    p.add(prim.taper(8, 0.9), mat(x * 1.08, -1.4, z * 1.08, 0, 0, 0, 0.25, 4.2, 0.25), C(PILE), wetPile); post(p, x, D, z, 2.95, 0.135, W.col);
     box(q, 0, D + 2.86, 0, R + 0.34, 0.2, 0.15, W.beam, Z0); box(q, 0, D + 2.58, 0, R, 0.1, 0.1, W.beam, Z0); box(q, 0, D + 2.72, 0, R, 0.1, 0.04, W.board, Z0); fringe(q, R - 0.3, D + 2.53, W, 0.34); for (const u of [-0.5, -0.17, 0.17, 0.5]) dougong(q, u * R, D + 2.96, 0, Math.abs(u) > 0.4 ? 0.6 : 0.5, u > 0 ? W.col : W.board);
     if (i) bench(q, -R / 2 + 0.13, R / 2 - 0.13, D, 0.02, W); }
   /* 顶：举折陡，六角轻挑 */ hip(p, { w: 8.5, d: 8.5, h: 2.75, y: D + 3.2, curl: 0.95, n: 6, c: '#454d52', wood: '#6e4a36', pitch: 0.34 }); p.add(prim.cyl(6), mat(0, D + 3.2, 0, 0, Math.PI / 6, 0, 3.3, 0.06, 3.3), C('#6a4a36'), { stroke: 0.6, snow: 0 });
@@ -44,13 +46,13 @@ const pavGeo = () => memo('pav', () => {
   lantern(b, 0, D + 2.75, 0, 1.05, -1.0, '#f09a4c'); lamps.push([0, D + 2.2, 0]); const g = b.ranked(); g.userData.lamps = lamps; return g;
 });
 
-/** 折桥：三折，石柱木板，两边矮栏。P 是一串折点（自己的坐标） */
+/** 折桥：三折，木桩木板，两边矮栏。P 是一串折点（自己的坐标） */
 function bridge(b, P, r) {
   const W = { col: '#7a5a44', beam: '#6c4e3a', board: '#94765a', lat: '#5e4432' }, D = 0.72;
   for (let i = 0; i < P.length - 1; i++) { const p = P[i], e = P[i + 1], L = Math.hypot(e[0] - p[0], e[1] - p[1]), q = sub(b, (p[0] + e[0]) / 2, 0, (p[1] + e[1]) / 2, Math.atan2(-(e[1] - p[1]), e[0] - p[0])), n = Math.round(L / 0.27), ext = i < P.length - 2 ? 0.35 : 0;
     for (let k = 0; k < n + (ext ? 2 : 0); k++) box(q, -L / 2 + (k + 0.5) * L / n, D - 0.03 + r.range(-0.006, 0.006), 0, L / n - 0.02, 0.06, 1.62 + r.range(-0.03, 0.03), C('#94785a').multiplyScalar(r.range(0.84, 1.1)), { stroke: 0.95, snow: 1 });
     for (const s of [-1, 1]) { box(q, ext / 2, D - 0.15, s * 0.62, L + ext, 0.17, 0.13, W.beam, Z0); rail(q, -L / 2 + 0.3, L / 2 - 0.15, D, s * 0.76, W, 0.56, 3); }
-    for (let k = 0, m = Math.max(1, Math.round(L / 2.9)); k <= m; k++) { const x = -L / 2 + 0.2 + k * (L - 0.4) / m; for (const s of [-1, 1]) q.add(prim.taper(7, 0.9), mat(x, -1.5, s * 0.58, 0, 0, 0, 0.12, 4.2, 0.12), C('#88847a'), { stroke: 0.8, snow: 0, shade: v => clamp(0.5 + v.y * 0.9, 0.45, 1) }); box(q, x, D - 0.3, 0, 0.17, 0.14, 1.6, '#7e7a70', GR); } }
+    for (let k = 0, m = Math.max(1, Math.round(L / 2.9)); k <= m; k++) { const x = -L / 2 + 0.2 + k * (L - 0.4) / m; for (const s of [-1, 1]) q.add(prim.taper(7, 0.9), mat(x, -1.5, s * 0.58, 0, 0, 0, 0.15, 4.2, 0.15), C(PILE), wetPile); box(q, x, D - 0.3, 0, 0.17, 0.14, 1.6, '#5e4534', GR); } }
 }
 
 export function* lake(ch, taken) {
