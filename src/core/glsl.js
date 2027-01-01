@@ -471,18 +471,20 @@ export function solidMaterial() {
       if(uClip<.5){ // 红砂岩：水平的岩层、竖向的裂隙、雨水冲出的深痕、石缝里的青苔
         float a=vW.z*.92+vW.x*.4, y=vW.y, k=smoothstep(.3,.75,vFx.z), nr=smoothstep(120.,30.,distance(vW,uCamPos)); float w1=vn(vec2(a,y)*.8), g1=nr>.01?vn(vec2(a*1.3,y)*9.):.5;
         #ifdef DRY
-        const float STN=.38;
+        const float STN=.38,JNT=1.;
+        #elif defined(STATUE)
+        const float STN=.07,JNT=.12; /* 佛身上不画水痕和裂缝，脸和胸口才干净 */
         #else
-        const float STN=.8;
+        const float STN=.8,JNT=1.;
         #endif
         float b1=vn(vec2(a*.05+w1*.22,y*2.3+w1*.5)), b2=vn(vec2(a*.35+3.,y*8.5+w1*1.2)), st=vn(vec2(a*1.5+w1*.35,y*.07+5.)), s2=vn(vec2(a*4.6,y*.16));
-        bc*=mix(1.,mix(.70,1.20,b1)*mix(.84,1.12,b2),k)*mix(1.,.80+.40*g1,k*nr);
+        bc*=mix(1.,mix(.70,1.20,b1)*mix(.84,1.12,b2),k*(.4+.6*JNT))*mix(1.,.80+.40*g1,k*nr);
         bc=mix(bc,bc*vec3(1.16,1.0,.82),k*smoothstep(.1,.9,sin(a*.23+1.)*sin(y*.55+a*.07)+.35*(w1-.5)));                 // 有的层偏黄
         bc=mix(bc,bc*vec3(.40,.39,.40),k*STN*smoothstep(.50,.74,st*.72+s2*.34)*smoothstep(-.2,.5,1.-n.y)); // 水痕
         /* 裂隙顺着节理：竖的一道道错落，横的沿岩层，都断断续续、中间宽两头尖 */
         float ju=a*.40+(w1-.5)*.16+(g1-.5)*.035, ji=floor(ju), jd=abs(ju-ji-.5-(fract(sin(ji*12.99)*43758.5)-.5)*.6)/.40, jm=smoothstep(.50,.82,(.5+.30*sin(y*.62+ji*4.13)+.18*sin(y*1.37+ji*9.7)));
         float hu=y*.52+(w1-.5)*.14+a*.035+(g1-.5)*.03, hi=floor(hu), hd=abs(hu-hi-.5-(fract(sin(hi*78.23)*24634.6)-.5)*.6)/.52, hm=smoothstep(.52,.84,(.5+.30*sin(a*.71+hi*3.7)+.18*sin(a*1.53+hi*8.3)));
-        float px=.004*distance(vW,uCamPos)*.5; bc*=1.-k*(.36*jm*(1.-smoothstep(.0,.075*jm+px,jd))+.28*hm*(1.-smoothstep(.0,.06*hm+px,hd)));
+        float px=.004*distance(vW,uCamPos)*.5; bc*=1.-k*JNT*(.36*jm*(1.-smoothstep(.0,.075*jm+px,jd))+.28*hm*(1.-smoothstep(.0,.06*hm+px,hd)));
         #ifndef DRY
         float ms=smoothstep(.42,.80,n.y+(w1-.5)*.7)+.7*smoothstep(.66,.80,w1*.6+st*.5)*smoothstep(16.,3.,y); bc=mix(bc,mix(vec3(.10,.125,.05),vec3(.22,.25,.10),g1),clamp(ms,0.,1.)*k*.75);
         #else
