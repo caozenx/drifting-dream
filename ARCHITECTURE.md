@@ -15,7 +15,7 @@
 
 ## 一帧里的顺序
 
-`game.step(dt)`：触碰 → 船（`world/boat`）→ 天气时辰（`env`、`almanac`、`weather`）→ 沿途的事（`journey`、`wild`、`beasts`、`fowl`、`years`、`wonder`、`cave`）→ 灯与光点 → 镜头 → 声音 → 界面。
+`game.step(dt)`：触碰 → 船（`world/boat`）→ 天气时辰（`env`、`almanac`、`weather`）→ 沿途的事（`journey`、`wild`、`beasts`、`fowl`、`years`、`wonder`、`chime`、`cave`）→ 灯与光点 → 镜头 → 声音 → 界面。
 
 `engine.render()`：影子与倒影隔帧轮流画 → 主画面 → 泛光、接触影、墨线、调色。
 

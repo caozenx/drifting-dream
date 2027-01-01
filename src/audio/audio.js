@@ -164,6 +164,11 @@ export class Audio {
   /** 鸣沙：沙子滑下来，整座沙山低低地嗡一声 */
   dune(v = 0.2, pan = 0) { const b = this.on && this.B.xiao_D3; if (b) for (const [r, k] of [[0.5, 1], [0.374, 0.7]]) this._play(b, { v: v * k, rate: r, pan, lp: 420, atk: 1.6, out: this.sfx }); }
   chime(m, v = 0.1, pan = 0, t = 0) { this.inst('bell', m, { v, pan, t }); }
+  /** 檐角的铜铎：手钟的真实录音，收短了尾音。near 1 在塔下，0 在天边；越远高处的亮音越少 */
+  duo(m, v = 0.1, near = 1, pan = 0, t = 0) {
+    if (!this.on || this.voices > 30) return; v *= 0.2 * this.gainOf('wind'); if (v < 0.0025) return; let q = null; for (const p of INST.bell) if (this.B[p[1]] && (!q || Math.abs(p[0] - m) < Math.abs(q[0] - m))) q = p;
+    if (q) this._play(this.B[q[1]], { v, rate: Math.pow(2, (m - q[0]) / 12), pan, t, lp: 1500 + 7500 * near * near, dur: 1.5 + 0.9 * Math.random(), out: this.sfx });
+  }
   /** 远处寺里的钟：管钟与锣的真实录音放慢到钟的音高 */
   bell(v = 0.5, pan = 0) { if (!this.on) return; const o = { out: this.sfx, pan }; const b = this.B.deep_C3; if (b) this._play(b, { v: v * 0.6, rate: 0.42, ...o, lp: 1500 }); this.shot('gong', { v: v * 0.55, rate: 0.62, lp: 900, ...o }); }
   thunder(v = 0.5, far = 0.5, pan = 0) { this.shot(far > 0.5 ? 'thunder_2' : 'thunder_1', { v, pan, rate: 0.8 + Math.random() * 0.3, lp: 2600 - far * 1900, out: this.sfx }); }

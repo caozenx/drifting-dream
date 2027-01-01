@@ -322,6 +322,10 @@ vec3 swayF(vec3 w,float s,float ph,vec2 o){
     }
   #endif
   if(s<=0.) return w;
+  #if !defined(LEAF) && !defined(WIL) && !defined(USE_INSTANCING)
+  /* 檐角的铜铎：s-10 是离挂钩多远，挂着荡，一秒多一个来回，各荡各的 */
+  if(s>9.){ float q=s-10., g=gustAt(w,16.), a=w.x*1.1+w.z*1.4; w.xz+=q*(uAir.xy*(.16*uAirK*uAirK+.22*g)+(uAir.xy*sin(uTime*4.6+a)+vec2(-uAir.y,uAir.x)*.5*sin(uTime*3.9+a*1.7))*(.03+.17*uAirK+.20*g)); return w; }
+  #endif
   float T=uTime, K=uAirK, P=dot(o,vec2(.731,.517)), om=.82+.30*fract(P*.318); vec2 A=uAir.xy, B=vec2(-A.y,A.x);
   #ifdef WIL
   /* 柳条：s 是离挂着的枝头多远。平时只是梢头轻轻荡，波从枝头缓缓传下去；风大了才整帘往下风处斜 */

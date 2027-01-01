@@ -105,7 +105,7 @@ The courtyards have their own days too: hens fed in the morning, tea at a stone 
 
 ![The Taoist temple below the snow mountain](docs/daoist.jpg)
 
-**Temples**: the two Buddhist temples follow Tang dynasty timber halls, with bracket sets, owl-tail ridge ends and lattice windows. A Taoist temple stands below the great snow mountain, with a gateway, an octagonal pavilion and stone terraces.
+**Temples**: the two Buddhist temples follow Tang dynasty timber halls, with bracket sets, owl-tail ridge ends and lattice windows. A Taoist temple stands below the great snow mountain, with a gateway, an octagonal pavilion and stone terraces. Bronze wind bells hang from every eave of the timber pagodas; they ring when the wind rises, clearer the closer you drift.
 
 ![The great snow mountain and its hot springs](docs/snow-mountain.jpg)
 
