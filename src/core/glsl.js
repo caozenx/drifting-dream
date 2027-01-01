@@ -473,14 +473,14 @@ export function solidMaterial() {
         #ifdef DRY
         const float STN=.38,JNT=1.;
         #elif defined(STATUE)
-        const float STN=.07,JNT=.12; /* 佛身上不画水痕和裂缝，脸和胸口才干净 */
+        const float STN=.0,JNT=.10; /* 佛身上不画水痕和裂缝，脸和胸口才干净；岩层的深浅照旧横着穿过去 */
         #else
-        const float STN=.8,JNT=1.;
+        const float STN=.42,JNT=.62;
         #endif
-        float b1=vn(vec2(a*.05+w1*.22,y*2.3+w1*.5)), b2=vn(vec2(a*.35+3.,y*8.5+w1*1.2)), st=vn(vec2(a*1.5+w1*.35,y*.07+5.)), s2=vn(vec2(a*4.6,y*.16));
-        bc*=mix(1.,mix(.70,1.20,b1)*mix(.84,1.12,b2),k*(.4+.6*JNT))*mix(1.,.80+.40*g1,k*nr);
+        float b1=vn(vec2(a*.05+w1*.22,y*2.3+w1*.5)), b2=vn(vec2(a*.35+3.,y*8.5+w1*1.2)), st=vn(vec2(a*.62+w1*.9,y*.16+5.)), s2=vn(vec2(a*2.3+w1*1.6,y*.42)); /* 水痕少而断续，随石面起伏歪着走 */
+        bc*=mix(1.,mix(.70,1.20,b1)*mix(.84,1.12,b2),k*(.45+.55*smoothstep(.0,.6,JNT)))*mix(1.,.80+.40*g1,k*nr);
         bc=mix(bc,bc*vec3(1.16,1.0,.82),k*smoothstep(.1,.9,sin(a*.23+1.)*sin(y*.55+a*.07)+.35*(w1-.5)));                 // 有的层偏黄
-        bc=mix(bc,bc*vec3(.40,.39,.40),k*STN*smoothstep(.50,.74,st*.72+s2*.34)*smoothstep(-.2,.5,1.-n.y)); // 水痕
+        bc=mix(bc,bc*vec3(.40,.39,.40),k*STN*smoothstep(.62,.90,st*.74+s2*.34)*smoothstep(-.2,.5,1.-n.y)); // 水痕
         /* 裂隙顺着节理：竖的一道道错落，横的沿岩层，都断断续续、中间宽两头尖 */
         float ju=a*.40+(w1-.5)*.16+(g1-.5)*.035, ji=floor(ju), jd=abs(ju-ji-.5-(fract(sin(ji*12.99)*43758.5)-.5)*.6)/.40, jm=smoothstep(.50,.82,(.5+.30*sin(y*.62+ji*4.13)+.18*sin(y*1.37+ji*9.7)));
         float hu=y*.52+(w1-.5)*.14+a*.035+(g1-.5)*.03, hi=floor(hu), hd=abs(hu-hi-.5-(fract(sin(hi*78.23)*24634.6)-.5)*.6)/.52, hm=smoothstep(.52,.84,(.5+.30*sin(a*.71+hi*3.7)+.18*sin(a*1.53+hi*8.3)));

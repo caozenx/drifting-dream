@@ -53,7 +53,7 @@ export const nimbus = tone => { const nr = 58, na = 200, R = 7.2, pos = [], col 
   for (let j = 0; j < nr; j++) for (let i = 0; i < na; i++) { const a = j * (na + 1) + i, c = a + na + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); } const g = new THREE.BufferGeometry(), S = (n, v, c) => g.setAttribute(n, new THREE.Float32BufferAttribute(v, c)); S('position', pos, 3); S('color', col, 3); S('aFx', fx, 4); S('aCenter', pos, 3); S('uv', new Array(pos.length / 3 * 2).fill(0), 2); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere(); return g; };
 /** 一块一块地凿，走着船也不顿。rock(t, a, y, d, 0) 是崖壁的石色 */
 export function* colossus(rock) {
-  if (_c.all) return _c.all; const dark = C('#3f2a24'), pale = C('#c99f86'), tone = (t, x, y, z, k) => { rock(t, x, y + 4, 0, 0, 1); t.lerp(pale, 0.36 + 0.12 * (fbm(x * 0.5, y * 0.5 + z, 2) - 0.5)).lerp(dark, clamp(k)); }, L = [];
+  if (_c.all) return _c.all; const dark = C('#3f2a24'), pale = C('#bb8269'), tone = (t, x, y, z, k) => { rock(t, x, y + 4, 0, 0, 1); /* 和崖是同一块石头：只在迎光的前面磨得浅一点，靠后、靠边就是崖壁的颜色 */ const f = smooth(-1.4, 2.6, z); t.multiplyScalar(0.84 + 0.14 * f).lerp(pale, 0.26 * f * (0.8 + 0.8 * (fbm(x * 0.5, y * 0.5 + z, 2) - 0.5))).lerp(dark, clamp(k)); }, L = [];
   L.push(yield* torso(tone)); yield; L.push(yield* legs(tone)); yield; L.push(yield* hands(tone)); yield; L.push(hem(tone)); yield;
   { const g = yield* headGeo(tone), P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) * HS * 1.1, P.getY(i) * HS, P.getZ(i) * HS); g.applyMatrix4(new THREE.Matrix4().makeRotationX(0.10)); g.translate(0, HY, HZ); L.push(g); } yield;
   const n = nimbus(tone); n.translate(0, HY + 3.1, -1.05); L.push(n); yield; for (const g of L) g.computeBoundingSphere(); return _c.all = merge(L);

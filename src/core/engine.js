@@ -90,10 +90,10 @@ export class Engine {
           // 墨在夜色里洇开：先从船边，再到两岸、远山。洇到哪里，哪里就透出河来
           vec2 w=p+.055*vec2(fbm(p*4.+1.7)-.5,fbm(p*4.+9.2)-.5)*2.; float fing=fbm(p*6.)*.24+fbm(p*23.+3.)*.09;
           float A=min(min(.02+length(w-vec2(.5*uAspect,.44))*.86,.20+length(w-vec2(.17*uAspect,.60))*1.05),min(min(.28+length(w-vec2(.84*uAspect,.66))*1.05,.40+length(w-vec2(.70*uAspect,.20))*1.1),.46+length(w-vec2(.26*uAspect,.17))*1.1))+fing-.16;
-          float age=P*2.35-A, a=smoothstep(-.04,.46,age), lu=dot(c,vec3(.3,.59,.11));
-          // 先是月下的样子，只有深浅没有颜色；随后青绿慢慢回来
-          vec3 pic=mix(vec3(.040,.060,.100),vec3(.47,.60,.68),smoothstep(.04,.95,lu)); float rim=exp(-pow((age-.03)*13.,2.))*smoothstep(0.,.08,P);
-          vec3 q=mix(pc,pic,a)+vec3(.50,.60,.70)*rim*.075; float hue=max(smoothstep(.42,1.25,age+(fing-.16)*.6),smoothstep(.84,1.,P)); c=mix(q,c,hue*hue*(3.-2.*hue)); }
+          float age=P*2.35-A, a=max(smoothstep(-.04,.50,age),smoothstep(.84,1.,P));
+          // 洇到哪里，哪里直接就是河原来的颜色，不先经过灰
+          float rim=exp(-pow((age-.03)*13.,2.))*smoothstep(0.,.08,P)*(1.-smoothstep(.84,1.,P));
+          c=mix(pc,c,a)+vec3(.50,.60,.70)*rim*.05; }
         #endif
         // 墨晕转场
         if(uVeil>.001){
@@ -151,8 +151,8 @@ export class Engine {
     r.info.reset();
     for (const f of this.preRender) f(this);
     cam.updateMatrixWorld();
-    /* 倒影与影子轮流算：每一帧的活儿一样重，走起来才匀。镜头猛地一跳时倒影当帧补上 */ const n = this.shN++, q = this._q ??= new Float32Array(16).fill(1e9), E = cam.matrixWorld.elements; let jump = 0; for (let i = 0; i < 16; i++) jump = Math.max(jump, Math.abs(E[i] - q[i]) * (i > 11 ? 0.04 : 1)); const doRefl = (n & 1) === 0 || jump > 0.06; if (doRefl) q.set(E);
-    if (this.wantShadow > 0.01 && (n === 0 || (n & 1) && (n >> 1) % (this.tier ? this.shadowEvery : this.shadowEvery - 1) === 0)) this.renderShadow(); G.uShB.value.z = (this.shYaw ?? G.uHull.value.z) - G.uHull.value.z; G.uShA.value = this.wantShadow; G.tShadow.value = this.wantShadow > 0.01 ? this.shRT.depthTexture : this.blank;
+    /* 倒影与影子轮流算：每一帧的活儿一样重，走起来才匀。镜头猛地一跳时倒影当帧补上 */ const n = this.shN++, q = this._q ??= new Float32Array(16).fill(1e9), E = cam.matrixWorld.elements; let jump = 0; for (let i = 0; i < 16; i++) jump = Math.max(jump, Math.abs(E[i] - q[i]) * (i > 11 ? 0.04 : 1)); const doRefl = (n & 1) === 0 || jump > (this.calm ? 0.16 : 0.06); /* 转视角时不额外重画：取倒影按眼下的视线，隔一帧也对得上 */ if (doRefl) q.set(E);
+    if (this.wantShadow > 0.01 && (n === 0 || (n & 1) && (n >> 1) % ((this.tier ? this.shadowEvery : this.shadowEvery - 1) + (this.calm ? 3 : 0)) === 0)) this.renderShadow(); G.uShB.value.z = (this.shYaw ?? G.uHull.value.z) - G.uHull.value.z; G.uShA.value = this.wantShadow; G.tShadow.value = this.wantShadow > 0.01 ? this.shRT.depthTexture : this.blank;
     { const v = this._sv ??= new THREE.Vector3(); v.copy(this.rayDir || G.uSunDir.value).multiplyScalar(900).add(cam.position); const f = this._sf ??= new THREE.Vector3(); cam.getWorldDirection(f); G.uFwd = f.z; const dd = f.dot(this.rayDir || G.uSunDir.value); v.project(cam); this.post.uSunUV.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, dd > 0.1 ? (this.rayK ?? 0.3) * Math.min(1, (dd - 0.1) * 2) * Math.max(0, 1 - Math.max(0, Math.max(Math.abs(v.x), Math.abs(v.y)) - 1)) : 0); }
     { /* 由屏幕位置和深度直接得出那一点有多高 */ const M = cam.matrixWorld.elements, pr = cam.projectionMatrix.elements; this.post.uCam.value.set(M[1] / pr[0], M[5] / pr[5], -M[9] + M[1] * pr[8] / pr[0] + M[5] * pr[9] / pr[5], M[13]); }
     // —— 倒影 ——
