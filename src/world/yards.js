@@ -66,7 +66,7 @@ function gateway(b, H, r, kind, g, W, lamps, tilt = 0) {
 
 export function* yards(ch, taken) {
   const M = solidMaterial(), trees = {}; ch.small ??= [];
-  for (const { m, kind, seed, back, s, sd, off } of ch.homes || []) {
+  for (const { m, kind, seed, back, s, sd, off } of ch.homes || []) { yield;
     if (kind === 'C' || kind === 'J' || kind === 'G' || (kind !== 'H' && kind !== 'I' && Math.round(s) % 5 === 1)) continue; // 临水的、街角的不围；几户里空一户
     const r = rng(seed * 31 + Math.round(s)), hx = m.position.x, hz = m.position.z, a = m.rotation.y, ca = Math.cos(a), sa = Math.sin(a), W2 = (x, z) => [hx + x * ca + z * sa, hz - x * sa + z * ca], H = (x, z) => height(...W2(x, z)), bank = (x, z) => { const [wx, wz] = W2(x, z); return sd * (wx - cx(wz)) - hw(wz); };
     m.geometry.boundingBox ?? m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox, w = 'F' === kind ? 2.8 : kind === 'E' ? 3.1 : Math.min(-bb.min.x, bb.max.x) - 0.7, d = kind === 'F' ? 2.1 : kind === 'E' ? 2.5 : bb.max.z - 0.95;
@@ -96,7 +96,7 @@ export function* yards(ch, taken) {
       claim(Math.min(x0, x1), Math.max(x0, x1), zb, Z);
       ch.yardAt = (ch.yardAt || []).concat({ s, kind, f, v: seed % 3, front, sd, x: W2(X(sideLen / 2), 0), h: H(X(sideLen / 2), 0), n: W2(X(sideLen / 2 - 1.5), 14) });
     }
-    const q = b.ranked(); ch.own.push(q); const o = new THREE.Mesh(q, variant(M, 'DR')); o.position.set(hx, 0, hz); o.rotation.y = a; ch.group.add(o); ch.small.push(o);
+    yield; const q = b.ranked(); ch.own.push(q); const o = new THREE.Mesh(q, variant(M, 'DR')); o.position.set(hx, 0, hz); o.rotation.y = a; ch.group.add(o); ch.small.push(o);
     for (const g of tops) { ch.own.push(g); const [x, z] = W2(...g.userData.at); Object.assign(g.userData, { x, z }); if (!folk.some(o => o.top === g)) { const t = new THREE.Mesh(g, variant(M, 'DR')); t.position.set(x, g.userData.y, z); ch.group.add(t); ch.small.push(t); } }
     const w3 = p => { const [x, z] = W2(...p); return [x, height(x, z) + 0.02, z]; }; for (const o of folk) { dwell(ch, { ...o, at: w3(o.at), via: w3(o.via), door: w3([0, d - 0.35]), face: a + o.face, seed }); (ch.folkAt ??= []).push({ s, kind, act: o.act, at: w3(o.at) }); }
     for (const l of lamps) { const [x, z] = W2(l[0], l[2]); ch.lamps.push({ x, y: l[1], z, bed: lamps.bed }); }

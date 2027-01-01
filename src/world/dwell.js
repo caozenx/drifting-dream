@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { C, V3, GeoBuilder, prim, mat, clamp } from '../core/util.js';
 import { solidMaterial, variant } from '../core/glsl.js';
-import { person, armGeo } from './critters.js';
+import { personBy, armGeo } from './critters.js';
+import { run } from '../core/blob.js';
 import { LIFE } from './shore.js';
 
 /**
@@ -12,8 +13,9 @@ import { LIFE } from './shore.js';
  * 人都从屋门进出，不会凭空出现。只有两身衣裳，模型共用。
  */
 const WHO = [{ robe: '#6f7f6c', sash: '#4c4436', old: true }, { robe: '#a4605a', sash: '#e0d4b8' }];
-const G3 = { walk: i => person({ ...WHO[i], pose: 'walk' }), tea: i => person({ ...WHO[i], pose: 'sit', hold: 'wave' }), carry: i => person({ ...WHO[i], pose: 'walk', hold: 'carry' }), stand: i => person({ ...WHO[i] }), feed: i => person({ ...WHO[i], hold: 'basket' }), arm: i => armGeo(WHO[i].robe) };
-export const dwellers = [() => G3.walk(0), () => G3.walk(1), () => G3.tea(0), () => G3.tea(1), () => G3.arm(0), () => G3.arm(1), () => G3.carry(1), () => G3.stand(1), () => G3.feed(1)];
+const BY = { walk: i => personBy({ ...WHO[i], pose: 'walk' }), tea: i => personBy({ ...WHO[i], pose: 'sit', hold: 'wave' }), carry: i => personBy({ ...WHO[i], pose: 'walk', hold: 'carry' }), stand: i => personBy({ ...WHO[i] }), feed: i => personBy({ ...WHO[i], hold: 'basket' }), arm: i => armGeo(WHO[i].robe) };
+const G3 = Object.fromEntries(['walk', 'tea', 'carry', 'stand', 'feed', 'arm'].map(k => [k, i => { const q = BY[k](i); return q.next ? run(q) : q; }])); // 现用现取；BY 是分步做的
+export const dwellers = [() => BY.walk(0), () => BY.walk(1), () => BY.tea(0), () => BY.tea(1), () => BY.arm(0), () => BY.arm(1), () => BY.carry(1), () => BY.stand(1), () => BY.feed(1)];
 let _cup; const cup = () => { if (!_cup) { const b = new GeoBuilder(); b.add(prim.taper(8, 1.35), mat(0, 0, 0, 0, 0, 0, 0.034, 0.055, 0.034), C('#e6e8e0'), { stroke: 0, snow: 0 }); _cup = b.build(); } return _cup; };
 const smooth = k => k * k * (3 - 2 * k);
 const DAY = { tea: (h, q) => (h > 16.2 + q && h < 20.4 + q) || (h > 7 + q && h < 9.6), sun: h => h > 8.2 && h < 17.4, feed: (h, q) => (h > 6.6 && h < 9) || (h > 15 + q && h < 18) };

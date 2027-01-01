@@ -120,7 +120,7 @@ function terrace(b, x, w, z0, z1, y, h, gap) { box(b, x, y - h / 2, (z0 + z1) / 
 export function* daoist() {
   const b = new GeoBuilder(), r = rng(63), W = { col: '#6a4c38', beam: '#5c4232', board: '#8a6a4c', lat: '#4c3628' }, T = '#33484a', o = { W, r, T, glow: 0.8 };
   terrace(b, 0, 22, 19, 8, -1.2, 7, 4.6); terrace(b, 0, 34, 9, -4, 2.2, 9, 4.6); terrace(b, -1, 30, -4, -24, 6.4, 11, 4.6); steps(b, 0, 27, -4.6, 19, -1.2, 4.2); steps(b, 0, 14.6, -1.2, 9, 2.2, 4.2); steps(b, 0, 3, 2.2, -4, 6.4, 4.2); paifang(b, -1.2, 16.4, W, T); yield;
-  hall(b, 0, -14.5, 14.5, 8.4, 4.1, { two: true, xs: true, rh: 3.6, base: 1.1, y: 6.4, ...o, br: 0.8 }); yield;
-  for (const e of [-1, 1]) hall(sub(b, e * 12.4, 0, 2.6, -e * Math.PI / 2), 0, 0, 6.8, 4.4, 2.9, { xs: true, rh: 2.2, base: 0.5, y: 2.2, ...o, br: 0.55 }); yield; bagua(sub(b, 11.6, 0, -11.4), 5.2, W, T); box(b, 13.5, 0, -11.4, 12, 10.6, 12, '#85837c', { stroke: 0.95, snow: 1 });
+  yield* hall(b, 0, -14.5, 14.5, 8.4, 4.1, { two: true, xs: true, rh: 3.6, base: 1.1, y: 6.4, ...o, br: 0.8 }); yield;
+  for (const e of [-1, 1]) yield* hall(sub(b, e * 12.4, 0, 2.6, -e * Math.PI / 2), 0, 0, 6.8, 4.4, 2.9, { xs: true, rh: 2.2, base: 0.5, y: 2.2, ...o, br: 0.55 }); yield; bagua(sub(b, 11.6, 0, -11.4), 5.2, W, T); box(b, 13.5, 0, -11.4, 12, 10.6, 12, '#85837c', { stroke: 0.95, snow: 1 });
   urn(b, 0, 6.45, -6.2, 1.15, '#57604e'); /* 院里一方太极石 */ b.add(prim.cyl(28), mat(0, 2.22, 5.9, 0, 0, 0, 1.9, 0.1, 1.9), C('#b8b4a8'), { stroke: 0.5, snow: 1 }); for (const e of [-1, 1]) b.add(prim.cyl(18), mat(0, 2.28, 5.9 + e * 0.9, 0, 0, 0, 0.3, 0.06, 0.3), C(e > 0 ? '#5c5c5a' : '#d0ccc0'), { stroke: 0.3, snow: 1 }); yield;  return mesh(b);
 }

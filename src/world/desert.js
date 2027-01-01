@@ -26,25 +26,28 @@ const towerGeo = () => once('tower', () => {
 });
 
 /** 依崖的楼阁：一层层飞檐贴着石壁往上收，最上一重檐探过崖顶。正面朝 +z */
-export const cliffHall = () => once('hall', () => {
+export function* cliffHall() {
+  if (_c.hall) return _c.hall;
   const b = new GeoBuilder(), r = rng(41), lamps = [], RW = { col: '#a05a3c', beam: '#8a4c32', board: '#b27a52', lat: '#74402a', plas: '#cdb28a' }, tile = '#77736a', mud = C('#b9966c'), V = 1.3, D = 2.4;
   const T = [[12.4, 3.5, ['plas', 'win', 'door', 'win', 'plas']], [10.6, 2.85, ['plas', 'win', 'door', 'win', 'plas']], [8.8, 2.8, ['win', 'door', 'win']], [6.9, 2.8, ['win', 'door', 'win']]];
   /* 砖石台基：一皮一皮错缝，当中五级踏步 */ const fz = 2.3; for (let k = 0; k < 4; k++) for (let i = 0; i < 14; i++) { const w = 15.4 / 14; box(b, -7.7 + (i + 0.5 + (k % 2) * 0.5) * w * (13.5 / 14), -0.28 + k * 0.28, fz - 0.28 - (k === 3 ? -0.05 : r() * 0.03), w * 0.95, 0.27, 0.6, C(k === 3 ? '#b8a482' : '#a08a6a').multiplyScalar(r.range(0.88, 1.08)), { stroke: 0.9, snow: k === 3 ? 1 : 0.3 }); } box(b, 0, 0.24, -0.6, 15.1, 1.1, 5.3, '#a8926f', { stroke: 0.8, snow: 1 });
   for (let i = 0; i < 5; i++) box(b, 0, 0.56 - i * 0.2, fz + 0.18 + i * 0.32, 3.2, 0.2, 0.36, C('#b3a07f').multiplyScalar(r.range(0.92, 1.05)), { stroke: 0.9, snow: 1 }); for (const s of [-1, 1]) box(b, s * 1.78, 0.2, fz + 0.75, 0.34, 0.26, 1.9, '#a8936f', { stroke: 0.8, snow: 1 }, 0.52);
-  let y = 0.8; T.forEach(([w, H, kinds], i) => {
+  let y = 0.8; for (const [i, [w, H, kinds]] of T.entries()) { yield;
     const top = i === 3, n = kinds.length, bw = w / n, zf = -0.38 * i, zc = zf + V, Ye = y + H + 0.36;
     /* 里墙：隔扇、直棂窗、抹泥的壁 */ box(b, 0, y + H / 2, zf - D / 2 - 0.08, w - 0.1, H, D, '#8a6a4a', GR); facade(sub(b, 0, 0, zf), { w, H, bays: kinds, W: RW, r, y, lat: 3, lit: () => r() < 0.4, cr: 0.11, key: 300 + i * 20 });
     /* 两肋夯土墙，把楼夹在崖里 */ for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { const h = (H + 1.1) / 5; box(b, s * (w / 2 + 0.52 - k * 0.03), y - 0.15 + (k + 0.5) * h, zf - 0.55 - k * 0.05, 0.86, h + 0.01, 3.1, mud.clone().multiplyScalar(r.range(0.9, 1.06)), { stroke: 0.95, snow: 0.4 }); }
+    yield;
     /* 外廊：楼板、挑出来的梁头、檐柱 */ if (i) { const m = Math.round(w / 0.42); for (let k = 0; k < m; k++) box(b, -w / 2 + (k + 0.5) * w / m, y - 0.03, zf + V / 2 + 0.1, w / m - 0.015, 0.08, V + 0.34, C('#9a6844').multiplyScalar(r.range(0.84, 1.1)), { stroke: 0.9, snow: 1 }); box(b, 0, y - 0.15, zc + 0.12, w + 0.5, 0.17, 0.14, RW.beam); for (let k = 0; k <= n * 3; k++) box(b, -w / 2 + k * w / n / 3, y - 0.15, zc + 0.24, 0.12, 0.13, 0.22, RW.col, Z0); }
     for (let k = 0; k <= n; k++) { const x = -w / 2 + k * bw; post(b, x, y, zc, H, 0.15, C(RW.col).multiplyScalar(r.range(0.92, 1.08)), { base: !i }); box(b, x, y + H - 0.3, zf + V / 2, 0.13, 0.2, V, RW.beam, Z0); /* 一攒一攒的斗拱 */ dougong(b, x, y + H - 0.02, zc, 0.86, '#945036'); if (k < n) { for (const u of [1 / 3, 2 / 3]) dougong(b, x + bw * u, y + H - 0.02, zc, 0.66, '#a76644'); for (const e of [0, 1]) { const q = e ? -1 : 1, x1 = x + e * bw + q * 0.14; for (let d = 0; d < 3; d++) box(b, x1 + q * (0.1 + d * 0.13), y + H - 0.47 - 0.05 * (2 - d), zc, 0.15, 0.07 + 0.07 * (2 - d), 0.07, RW.lat, Z0); } } }
     box(b, 0, y + H - 0.1, zc, w + 0.55, 0.2, 0.2, RW.beam); box(b, 0, y + H - 0.37, zc, w, 0.13, 0.13, RW.col); box(b, 0, y + H - 0.235, zc, w, 0.1, 0.05, '#b98a5c', Z0); box(b, 0, Ye + 0.0, zc + 0.36, w + 0.9, 0.13, 0.13, RW.beam, Z0); box(b, 0, Ye - 0.03, zc, w + 0.5, 0.13, 0.15, RW.beam, Z0);
     if (i) for (let k = 0; k < n; k++) rail(b, -w / 2 + k * bw + 0.15, -w / 2 + (k + 1) * bw - 0.15, y + 0.02, zc + 0.02, RW, 0.78, 3);
+    yield;
     /* 出檐：平缓，只在角上轻轻挑起；檐口一排瓦当 */ const hw = w + 2.9, hd = (D / 2 + V + 1.35) * 2, z = zf - D / 2, curl = 0.4; hip(b, { w: hw, d: hd, h: top ? 2.1 : 1.6, y: Ye + 0.06, z, curl, c: tile, rd: top ? 0.5 : 0.66, pitch: 0.33, wood: '#8c5236' });
     { const m = Math.round(hw / 0.33); for (let k = 0; k < m; k++) { const t = -1 + 2 * (k + 0.5) / m, e = Math.abs(t) ** 3.2 * curl, q = 1 + e * 0.11; b.add(prim.cyl(7), mat(t * hw / 2 * q, Ye + 0.1 + e, z + hd / 2 * q + 0.02, Math.PI / 2, 0, 0, 0.085, 0.06, 0.085), C(tile).multiplyScalar(r.range(0.95, 1.25)), { stroke: 0.5, snow: 0.4 }); } }
     for (const s of [-1, 1]) { const q = 1 + curl * 0.11, x = s * hw / 2 * q, zz = z + hd / 2 * q, yy = Ye + curl; /* 檐角小铜铎 */ b.add(prim.taper(7, 0.55), mat(x * 0.985, yy - 0.2, zz - 0.06, 0, 0, 0, 0.085, 0.17, 0.085), C('#6a6a4c'), Z0); if (i < 2) { const lx = s * bw * 0.5; lantern(b, lx, y + H - 0.42, zc + 0.02, 0.72, -0.85, '#e8743c'); if (!i) lamps.push([lx, y + H - 0.8, zc + 0.9]); } }
-    y = Ye + 0.06 + 0.64; });
-  const g = b.build(); g.userData.lamps = lamps; return g;
-});
+    y = Ye + 0.06 + 0.64; } yield;
+  const g = b.build(); g.userData.lamps = lamps; return _c.hall = g;
+}
 
 const In = (ch, s) => s >= ch.s0 && s < ch.s0 + CELL, Z = (ch, s) => ch.z0 - (s - ch.s0);
 /** 这一段有没有沙；沙丘上该长什么、摆什么 */

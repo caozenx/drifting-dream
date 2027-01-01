@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { C, V3, TAU, GeoBuilder, prim, mat, stick, clamp, damp, lerp, smooth } from '../core/util.js';
 import { G, solidMaterial, variant } from '../core/glsl.js';
-import { person } from './critters.js';
+import { person, personBy, pandaBy } from './critters.js';
 
 /**
  * 沿河的人，各有各的事，也各有各的时辰。
@@ -104,6 +104,8 @@ Folk.prototype.acts = {
   clap(t, dt, d) { const c = (t * 0.1) % 1, on = c < 0.16, q = on ? Math.abs(Math.sin(c / 0.16 * Math.PI * 3)) : 0, n = Math.floor(c / 0.0534); if (on && n !== this.cn && n < 3) { this.cn = n; if (d < 75) AIR.sound?.('clack', this.m.position, d); } if (!on) this.cn = -1; return { ar: 0.55 - 0.2 * q, er: 1.0 + 0.3 * q }; },
 };
 /** 提早把共用的几副身架和穿戴做好 */
-export const folkKin = [() => person({ hold: 'free', robe: '#5a6c7c' }), () => person({ hold: 'free', robe: '#5a6c7c', hat: 'none' }), () => person({ hold: 'free', robe: '#5a6c7c', hat: 'none', old: true }), () => person({ hold: 'free', robe: '#5a6c7c', hat: 'kid', tall: 0.7 }), () => person({ hold: 'free', robe: '#5a6c7c', hat: 'none', old: true, pose: 'sit' }), KIT.pole, KIT.cape, KIT.hat, KIT.lamp, () => KIT.cloak(CLOAKS[0]), () => KIT.shade(SHADES[0])];
+/* 途中才遇得到的身架，也一样先备好 */
+const BODIES = [{ pose: 'sit', hold: 'free' }, { hold: 'reach' }, { pose: 'walk', hold: 'basket' }, { pose: 'sit', hold: 'free', old: true }, { hat: 'none', hold: 'flute' }, { hold: 'free', old: true }, { hat: 'none', hold: 'stick' }, { hat: 'none', hold: 'broom' }, { hat: 'none', hold: 'free', tall: 0.7 }, { pose: 'sit', hat: 'none', hold: 'free' }];
+export const folkKin = [() => pandaBy(0), () => pandaBy(1), ...BODIES.map(o => () => personBy(o)), () => personBy({ hold: 'free', robe: '#5a6c7c' }), () => personBy({ hold: 'free', robe: '#5a6c7c', hat: 'none' }), () => personBy({ hold: 'free', robe: '#5a6c7c', hat: 'none', old: true }), () => personBy({ hold: 'free', robe: '#5a6c7c', hat: 'kid', tall: 0.7 }), () => personBy({ hold: 'free', robe: '#5a6c7c', hat: 'none', old: true, pose: 'sit' }), KIT.pole, KIT.cape, KIT.hat, KIT.lamp, () => KIT.cloak(CLOAKS[0]), () => KIT.shade(SHADES[0])];
 /** 依手里的活定穿戴：空手的撑伞提灯，腾不出手的披蓑戴笠，孩子和做细活的回家 */
 export const cast = (o, s) => { const q = { ...o, seed: Math.round(s * 3) }, h = o.hold, d = (wet, dark, act) => { q.wet ??= wet; q.dark ??= dark; if (act) q.act ??= act; }; if (h === 'umbrella' || h === 'lantern') delete q.hold; if (h === 'rod') { delete q.hold; q.bits = [['rod', 'R']]; d('cape', 'home', 'fish'); } else if (o.pose === 'squat') d('home', 'home', 'wash'); else if (o.hat === 'kid') d('home', 'home', 'play'); else if (h === 'broom') d('home', 'home', 'sweep'); else if (h === 'flute') d('home', 'lamp', 'flute'); else if (h === 'basket' || h === 'pole') d('cape', 'home'); else if (h === 'stick') d('cape', 'lamp'); else d('umb', 'lamp'); return q; };

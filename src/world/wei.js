@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { C, V3, TAU, clamp, lerp, smooth, fbm, GeoBuilder, prim, mat, stick } from '../core/util.js';
-import { blob, el, limb } from '../core/blob.js';
+import { blob, blobs, el, limb } from '../core/blob.js';
 
 /**
  * 北魏样式的造像：秀骨清像、长颈削肩、唇角微扬；褒衣博带，阶梯一样细密的衣褶直垂下来，下摆一层层向外撇开；
@@ -56,15 +56,16 @@ function sleeve(b, k, el0, wr, len, n) {
 const armsOf = c => paint(blob([limb([-2.0, 12.1, 0], [-2.2, 9.5, 0.35], 0.62, 0.55, 0.3), limb([-2.2, 9.5, 0.35], [-1.72, 10.75, 1.85], 0.55, 0.3, 0.3), limb([2.0, 12.1, 0], [2.2, 9.4, 0.3], 0.62, 0.55, 0.3), limb([2.2, 9.4, 0.3], [1.85, 8.35, 1.85], 0.55, 0.3, 0.3)], c, W1, ST), (t, x, y, z) => tone(t, x, y, z, 0.24 * (1 - step((y + x * 0.4) / 0.55)) ** 2)), headOf = (c, kd) => { const q = new GeoBuilder(); head(q, 0, 0, 1.08, c, ['ush', 'crown', 'bald'][kd]); return q.build(); };
 const ROBE = () => once('robe', () => robe(132, 150)), ARMS = () => once('arms', () => armsOf(0.17)), HAND1 = fine => once('hand1' + fine, () => paint(blob([...hand(-1.68, 11.55, 1.95, 1, 1), limb([-1.7, 10.8, 1.88], [-1.68, 11.3, 1.95], 0.24, 0.25, 0.1)], fine ? 0.075 : 0.2, W1, ST), (t, x, y, z) => tone(t, x + 5, y, z))), HAND2 = fine => once('hand2' + fine, () => paint(blob([...hand(1.86, 7.6, 1.98, -1, -1), limb([1.86, 8.3, 1.9], [1.86, 7.9, 1.96], 0.24, 0.25, 0.1)], fine ? 0.075 : 0.2, W1, ST), (t, x, y, z) => tone(t, x + 5, y, z))), HEAD = () => once('head', () => headOf(0.08, 0));
 /** 立佛，通高约 18.6 */
-export const standBuddha = (fine = true, kd = 0) => once('stand' + fine + kd, () => {
-  const b = new GeoBuilder(), W = C('#fff'), o = { stroke: 0.56, snow: 0.7 }; b.add(fine ? ROBE() : robe(44, 50), mat(), W, o);
-  if (kd) { /* 菩萨与弟子：双手合在胸前 */ for (const k of [-1, 1]) sleeve(b, k, [k * 2.05, 9.4, 0.2], [k * 0.7, 10.3, 1.7], kd === 1 ? 5.4 : 3.6, 9); const T = (t, x, y, z) => tone(t, x, y, z, 0.2 * (1 - step((y + x * 0.4) / 0.6)) ** 2); b.add(paint(blob([...both(1, k => limb([k * 2.0, 12.1, 0], [k * 2.15, 9.6, 0.4], 0.62, 0.52, 0.3)), ...both(1, k => limb([k * 2.15, 9.6, 0.4], [k * 0.3, 10.6, 1.95], 0.5, 0.3, 0.3)), el(0, 11.3, 2.05, 0.3, 0.75, 0.24, 0.12)], 0.34, W1, ST), T), mat(), W, o);
+export function* standBuddha(fine = true, kd = 0) {
+  const id = 'stand' + fine + kd; if (_c[id]) return _c[id];
+  const b = new GeoBuilder(), W = C('#fff'), o = { stroke: 0.56, snow: 0.7 }; b.add(fine ? ROBE() : robe(44, 50), mat(), W, o); yield;
+  if (kd) { /* 菩萨与弟子：双手合在胸前 */ for (const k of [-1, 1]) sleeve(b, k, [k * 2.05, 9.4, 0.2], [k * 0.7, 10.3, 1.7], kd === 1 ? 5.4 : 3.6, 9); const T = (t, x, y, z) => tone(t, x, y, z, 0.2 * (1 - step((y + x * 0.4) / 0.6)) ** 2); yield; b.add(paint(yield* blobs([...both(1, k => limb([k * 2.0, 12.1, 0], [k * 2.15, 9.6, 0.4], 0.62, 0.52, 0.3)), ...both(1, k => limb([k * 2.15, 9.6, 0.4], [k * 0.3, 10.6, 1.95], 0.5, 0.3, 0.3)), el(0, 11.3, 2.05, 0.3, 0.75, 0.24, 0.12)], 0.34, W1, ST), T), mat(), W, o);
     if (kd === 1) for (const k of [-1, 1]) { let l = null; for (let i = 0; i <= 16; i++) { const u = i / 16, p = V3(k * (1.7 - 1.5 * Math.sin(u * Math.PI * 0.5) + 2.6 * Math.max(0, u - 0.5)), 12.9 - u * 10.5, 1.25 + 0.55 * Math.sin(u * Math.PI)); if (l) stick(b, l, p, 0.2, 0.2, C('#cf9f84'), { n: 5, stroke: 0.3, snow: 0.5 }); l = p; } } } else { // 披帛在身前交叉
   sleeve(b, -1, [-2.05, 9.3, 0.2], [-1.75, 10.6, 1.75], 5.0, fine ? 26 : 9); sleeve(b, 1, [2.05, 9.1, 0.2], [1.85, 8.35, 1.75], 4.4, fine ? 26 : 9);
-  b.add(fine ? ARMS() : armsOf(0.4), mat(), W, o);
+  yield; b.add(fine ? ARMS() : armsOf(0.4), mat(), W, o); yield;
   b.add(HAND1(fine), mat(), C('#fff').multiplyScalar(1.06), ST); b.add(HAND2(fine), mat(), C('#fff').multiplyScalar(1.06), ST);
   }
-  { b.add(fine && !kd ? HEAD() : headOf(0.24, kd), mat(0, 14.35, 0.12, 0.17, 0, 0), W, ST); }
+  yield; { b.add(fine && !kd ? HEAD() : headOf(0.24, kd), mat(0, 14.35, 0.12, 0.17, 0, 0), W, ST); } yield;
   if (!kd) {
   // 褒衣博带：斜襟两道宽边，胸前系结，两条带子垂到膝上
   const band = (P, w0, w1) => { for (let i = 1; i < P.length; i++) { const p = V3(...P[i - 1]), q = V3(...P[i]), d = q.clone().sub(p), L = d.length(), m = p.clone().add(q).multiplyScalar(0.5); b.add(prim.box(), mat(m.x, m.y, m.z, Math.atan2(-d.z, -d.y) * 0 , 0, Math.atan2(d.y, d.x) - Math.PI / 2, lerp(w0, w1, i / P.length), L * 1.06, 0.13), C('#b98a72').multiplyScalar(0.94 + (i % 2) * 0.05), { stroke: 0.3, snow: 0.6 }); } }, fz = (x, y) => key(DEP, y) * Math.max(0, 1 - (x / key(WID, y)) ** 2) ** 0.36 + 0.10;
@@ -74,19 +75,20 @@ export const standBuddha = (fine = true, kd = 0) => once('stand' + fine + kd, ()
   for (const k of [-1, 1]) { b.add(prim.sphere(10, 7), mat(k * 0.85, 0.28, 1.75, 0, 0, 0, 0.55, 0.3, 0.95), C('#b4856e'), ST); } // 赤足
   // 覆莲座
   for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; b.add(prim.sphere(7, 5), mat(Math.sin(a) * 3.0, -0.1, Math.cos(a) * 2.2, 0.5 * Math.cos(a), 0, -0.5 * Math.sin(a), 0.46, 0.34, 0.42), C(i % 2 ? '#a87a64' : '#986a58'), ST); } b.add(prim.cyl(28), mat(0, -0.05, 0, 0, 0, 0, 3.0, 0.4, 2.2), C('#96685a'), ST);
-  return b.build(); });
+  yield; return _c[id] = b.build(); }
 
 /** 舟形背光：莲瓣一样尖起的一片，头光、连珠、忍冬，外圈火焰全向上卷 */
 /** 坐佛：结跏趺坐，衣摆像水一样披下座来（裳悬座）。高约 2 */
-export const sitBuddha = (kd = 0) => once('sit' + kd, () => {
+export function* sitBuddha(kd = 0) {
+  const id = 'sit' + kd; if (_c[id]) return _c[id];
   const b = new GeoBuilder(), T = (t, x, y, z) => tone(t, x * 4 + 3, y * 4 + 2, z * 4, 0); const lap = [el(0, 0.62, 0.1, 0.66, 0.17, 0.42, 0.14), ...both(0.42, x => limb([x * 0.5, 0.66, -0.05], [x * 1.4, 0.62, 0.3], 0.17, 0.13, 0.1))];
   const legs = kd === 2 /* 交脚 */ ? [el(0, 0.62, 0.02, 0.5, 0.16, 0.34, 0.14), ...both(1, k => limb([k * 0.24, 0.64, 0.1], [k * 0.5, 0.6, 0.42], 0.16, 0.13, 0.1)), ...both(1, k => limb([k * 0.5, 0.58, 0.42], [-k * 0.14, 0.1, 0.5], 0.13, 0.09, 0.07)), ...both(1, k => el(-k * 0.2, 0.06, 0.56, 0.1, 0.05, 0.14, 0.04))] : kd === 3 /* 半跏：左足垂下，右足搭在膝上 */ ? [el(0, 0.62, 0.02, 0.48, 0.16, 0.34, 0.14), limb([0.24, 0.64, 0.1], [0.3, 0.62, 0.46], 0.16, 0.13, 0.1), limb([0.3, 0.6, 0.46], [0.28, 0.1, 0.44], 0.13, 0.09, 0.07), el(0.28, 0.06, 0.54, 0.09, 0.05, 0.15, 0.04), limb([-0.22, 0.66, 0.1], [-0.5, 0.74, 0.44], 0.16, 0.12, 0.1), limb([-0.5, 0.72, 0.44], [0.2, 0.72, 0.54], 0.11, 0.08, 0.07)] : lap;
   const arms = kd === 1 ? [...both(1, k => limb([k * 0.45, 0.82, 0.06], [k * 0.1, 0.78, 0.4], 0.095, 0.07, 0.07)), el(0, 0.78, 0.42, 0.18, 0.05, 0.1, 0.05)] : kd === 2 ? [...both(1, k => limb([k * 0.45, 0.84, 0.06], [k * 0.1, 1.02, 0.27], 0.09, 0.055, 0.06)), el(0, 1.07, 0.29, 0.08, 0.1, 0.05, 0.05)] : kd === 3 ? [limb([-0.45, 0.84, 0.1], [-0.42, 0.9, 0.36], 0.09, 0.08, 0.06), limb([-0.42, 0.88, 0.38], [-0.13, 1.5, 0.2], 0.08, 0.045, 0.05), limb([0.45, 0.82, 0.06], [0.1, 0.78, 0.48], 0.09, 0.055, 0.06)] : [limb([-0.45, 0.82, 0.06], [-0.3, 1.02, 0.3], 0.09, 0.05, 0.06), el(-0.29, 1.13, 0.32, 0.055, 0.11, 0.03, 0.04), limb([0.45, 0.82, 0.06], [0.32, 0.72, 0.38], 0.09, 0.05, 0.06), el(0.32, 0.63, 0.44, 0.055, 0.1, 0.03, 0.04)];
-  const body = blob([...legs, ...arms, limb([0, 0.7, -0.06], [0, 1.2, -0.06], 0.27, 0.27, 0.14), el(0, 1.22, -0.06, 0.4, 0.13, 0.18, 0.14), ...both(0.37, x => limb([x, 1.2, -0.04], [x * 1.22, 0.82, 0.06], 0.1, 0.1, 0.08)), limb([0, 1.26, -0.05], [0, 1.5, -0.03], 0.095, 0.085, 0.06)], 0.058, W1, { snow: 0.4, stroke: 0.35 });
-  { const P = body.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (z > 0 && y < 1.2 && y > 0.6) P.setZ(i, z + 0.022 * step((y - x * x * 1.1) / 0.105)); } body.computeVertexNormals(); } b.add(paint(body, T), mat(), C('#fff'), { snow: 0.4, stroke: 0.35 });
+  const body = yield* blobs([...legs, ...arms, limb([0, 0.7, -0.06], [0, 1.2, -0.06], 0.27, 0.27, 0.14), el(0, 1.22, -0.06, 0.4, 0.13, 0.18, 0.14), ...both(0.37, x => limb([x, 1.2, -0.04], [x * 1.22, 0.82, 0.06], 0.1, 0.1, 0.08)), limb([0, 1.26, -0.05], [0, 1.5, -0.03], 0.095, 0.085, 0.06)], 0.058, W1, { snow: 0.4, stroke: 0.35 });
+  yield; { const P = body.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (z > 0 && y < 1.2 && y > 0.6) P.setZ(i, z + 0.022 * step((y - x * x * 1.1) / 0.105)); } body.computeVertexNormals(); } b.add(paint(body, T), mat(), C('#fff'), { snow: 0.4, stroke: 0.35 });
   if (kd === 1) { for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; for (const [y, q, k] of [[0.34, 0.6, 1], [0.16, 0.56, -1]]) b.add(prim.sphere(6, 4), mat(Math.sin(a) * q, y, Math.cos(a) * q * 0.72 + 0.06, 0.4 * k * Math.cos(a), 0, -0.4 * k * Math.sin(a), 0.13, 0.12, 0.1), C(i % 2 ? '#a87a64' : '#986a58'), ST); } b.add(prim.cyl(16), mat(0, 0.24, 0.06, 0, 0, 0, 0.5, 0.48, 0.36), C('#96685a'), ST); }
   else if (kd > 1) { b.add(prim.cyl(14), mat(0, 0.27, -0.04, 0, 0, 0, 0.36, 0.54, 0.3), C('#96685a'), ST); b.add(prim.cyl(14), mat(0, 0.5, 0, 0, 0, 0, 0.48, 0.1, 0.4), C('#a87a64'), ST); b.add(prim.cyl(14), mat(0, 0.03, 0.08, 0, 0, 0, 0.62, 0.08, 0.6), C('#96685a'), ST); }
   else { // 裳悬：三层
     const pos = [], col = [], fx = [], idx = [], t = new THREE.Color(), nu = 46, nv = 20; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu * 2 - 1, v = j / nv, th = u * 1.45, tier = v * 2.6, q = frac(tier), pl = step(u * 7.5), W = 0.66 + 0.1 * v + 0.10 * q, x = Math.sin(th) * W, y = 0.68 - v * 0.66 - 0.05 * Math.abs(frac(u * 7.5) * 2 - 1) * q, z = 0.06 + Math.cos(th) * (0.44 + 0.05 * v + 0.07 * q) + pl * 0.035; pos.push(x, y, z); tone(t, x * 4, y * 4 + 3, z * 4, 0.34 * (1 - pl) ** 3 + 0.28 * smooth(0.12, 0, q)); col.push(t.r, t.g, t.b); fx.push(0, 0, 0.35, 0.4); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, c = a + nu + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
     const g = new THREE.BufferGeometry(), S = (n, v, c) => g.setAttribute(n, new THREE.Float32BufferAttribute(v, c)); S('position', pos, 3); S('color', col, 3); S('aFx', fx, 4); S('aCenter', pos, 3); S('uv', new Array(pos.length / 3 * 2).fill(0), 2); g.setIndex(idx); g.computeVertexNormals(); b.add(g, mat(), C('#fff'), { snow: 0.4, stroke: 0.35 }); }
-  if (kd === 3) { const q = new GeoBuilder(); head(q, 0, 0, 0.165, 0.2, 'crown'); b.add(q.build(), mat(0.0, 1.46, 0.02, 0.22, 0, 0.16), C('#fff'), ST); } else head(b, 1.46, 0, 0.165, 0.2, kd === 2 ? 'crown' : 'ush'); return b.build(); });
+  yield; if (kd === 3) { const q = new GeoBuilder(); head(q, 0, 0, 0.165, 0.2, 'crown'); b.add(q.build(), mat(0.0, 1.46, 0.02, 0.22, 0, 0.16), C('#fff'), ST); } else head(b, 1.46, 0, 0.165, 0.2, kd === 2 ? 'crown' : 'ush'); yield; return _c[id] = b.build(); }

@@ -17,7 +17,8 @@ const dist = (o, x, y, z) => {
 export const field = (P, x, y, z) => { let d = 1e3; for (const o of P) { const e = dist(o, x, y, z), k = o.k; if (d > 900) { d = e; continue; } const h = Math.max(k - Math.abs(d - e), 0) / k; d = Math.min(d, e) - h * h * k * 0.25; } return d; };
 
 /** 表面网：cell 为网格边长；color(x,y,z,nx,ny,nz) → [r,g,b]（线性） */
-export function blob(...a) { const it = blobs(...a); let r; while (!(r = it.next()).done); return r.value; }
+export const run = it => { let r; while (!(r = it.next()).done); return r.value; }; // 把分步的活一口气做完
+export const blob = (...a) => run(blobs(...a));
 /** 同上，一层一层地剥：大件用它，免得一帧里卡住 */
 export function* blobs(P, cell, color, { snow = 2, stroke = 0.12, emis = 0 } = {}) {
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const o of P) for (let i = 0; i < 3; i++) { if (o.c) { const r = o.m ? Math.max(...o.r) : o.r[i]; lo[i] = Math.min(lo[i], o.c[i] - r); hi[i] = Math.max(hi[i], o.c[i] + r); } else { lo[i] = Math.min(lo[i], o.a[i] - o.ra, o.b[i] - o.rb); hi[i] = Math.max(hi[i], o.a[i] + o.ra, o.b[i] + o.rb); } }
@@ -34,7 +35,7 @@ export function* blobs(P, cell, color, { snow = 2, stroke = 0.12, emis = 0 } = {
     const f = field(Q, x, y, z); x -= gx * f; y -= gy * f; z -= gz * f; id[at(i, j, k)] = pos.length / 3; pos.push(x, y, z); nor.push(gx, gy, gz); const rgb = color(x, y, z, gx, gy, gz); col.push(rgb[0], rgb[1], rgb[2]); fx.push(0, emis, stroke, snow); cen.push(x, y, z); uv.push(0, 0);
   }
   const quad = (a, b, c, d, f) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (f) idx.push(a, b, c, a, c, d); else idx.push(a, c, b, a, d, c); };
-  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const s = V[at(i, j, k)] < 0; if (s !== V[at(i + 1, j, k)] < 0) quad(id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)], s); if (s !== V[at(i, j + 1, k)] < 0) quad(id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], id[at(i, j, k)], id[at(i, j, k - 1)], s); if (s !== V[at(i, j, k + 1)] < 0) quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)], s); }
+  yield; for (let k = 1; k < nz - 1; k % 16 === 0 ? yield : 0, k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const s = V[at(i, j, k)] < 0; if (s !== V[at(i + 1, j, k)] < 0) quad(id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)], s); if (s !== V[at(i, j + 1, k)] < 0) quad(id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], id[at(i, j, k)], id[at(i, j, k - 1)], s); if (s !== V[at(i, j, k + 1)] < 0) quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)], s); }
   const g = new THREE.BufferGeometry(), A = (q, a, s) => g.setAttribute(q, new THREE.Float32BufferAttribute(a, s)); A('position', pos, 3); A('normal', nor, 3); A('color', col, 3); A('aFx', fx, 4); A('aCenter', cen, 3); A('uv', uv, 2); g.setIndex(idx); g.computeBoundingSphere(); return g;
 }
 /** 几何合并（同一套属性） */

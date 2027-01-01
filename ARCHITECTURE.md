@@ -42,3 +42,4 @@ node scripts/tidy.mjs               # 找没用的导入和变量，加 --fix �
 node tests/tri.mjs 1420             # 影子、倒影、主画面各画多少面
 node tests/duel.mjs <旧网页> 1420   # 新旧两版同一处的耗时
 ```
+- 途中造景不许一顿：重的模型写成生成器（`function*`，中途 `yield`），人物和动物的身架放进 `stream.first` 趁空闲帧先备。改完用 `tests/stall.mjs` 按真玩的限额走一整圈看有没有长帧，`tests/chunks.mjs` 查是哪一步太久。注意 `?manual` 会把每帧造景限额放宽到 30 毫秒，量顿挫时别用它的默认值。
