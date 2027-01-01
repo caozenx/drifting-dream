@@ -15,7 +15,7 @@ export class Touch {
   sweep() { this.items = this.items.filter(i => !i.dead); }
   /** 一段河岸出现时，收下上面能碰的东西；拆掉时一并放手 */
   adopt(c) {
-    for (const o of c.veg) { const { kind: k, handles: H } = o.userData; if (k === 'grass') continue; for (const h of H) { const e = { kind: k, h, c, x: h.x, z: h.z }; if (k === 'pad') this.add({ ...e, y: h.y, r: Math.max(0.26, h.s), deg: clamp(Math.round(9.5 - (h.k - 0.45) * 8), 0, 10) }); else if (k === 'lotus') this.add({ ...e, y: h.y + 0.1, r: 0.36, deg: 6 + Math.abs(Math.round(h.z * 0.37 + h.x)) % 6 }); else if (k === 'rock') this.add({ ...e, y: h.y + h.s * 0.3, r: h.s * 1.05, deg: clamp(Math.round(9 - h.s * 4), 0, 8) }); else this.add({ ...e, y: h.y + CY[k] * h.s, r: CR[k] * h.s }); } }
+    for (const o of c.veg) { const { kind: k, handles: H } = o.userData; if (k === 'grass') continue; for (const h of H) { const e = { kind: k, h, c, x: h.x, z: h.z }; if (k === 'pad') this.add({ ...e, y: h.y, r: Math.max(0.26, h.s), deg: clamp(Math.round(9.5 - (h.k - 0.45) * 8), 0, 10) }); else if (k === 'lotus') this.add({ ...e, y: h.y + 0.16, r: 0.45, deg: 6 + Math.abs(Math.round(h.z * 0.37 + h.x)) % 6 }); else if (k === 'rock') this.add({ ...e, y: h.y + h.s * 0.3, r: h.s * 1.05, deg: clamp(Math.round(9 - h.s * 4), 0, 8) }); else this.add({ ...e, y: h.y + CY[k] * h.s, r: CR[k] * h.s }); } }
     for (const i of c.items) this.add({ ...i, c }); for (const l of c.lamps) l.it = this.add({ kind: 'lantern', c, o: l, x: l.x, y: l.y, z: l.z, r: 0.45, deg: 5 + (Math.abs(Math.round(l.z + l.x * 3)) % 6) });
   }
   drop(c) { this.items = this.items.filter(i => i.c !== c); for (const h of swayer.a) if (c.veg.some(v => v.userData.handles.includes(h))) swayer.a.delete(h); if (this.last?.c === c) this.last = null; }

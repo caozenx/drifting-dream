@@ -7,7 +7,7 @@ const K = {
   peach: { c: ['#f8a4bc', '#ffdbe4'], c3: '#86a850', size: 0.12, fall: 0.5, form: [0.9, 1, 0, 0.12], way: [0.9, 1, 1, 0] },
   bamboo: { c: ['#a4b85a', '#e0d488'], size: 0.34, fall: 0.62, form: [0.17, 1, 1, 0], way: [0.55, 1.3, 1.35, 1] },
   willow: { c: ['#a8bc58', '#d8cc6a'], size: 0.21, fall: 0.5, form: [0.2, 1, 1, 0], way: [1.1, 0.8, 0.9, 1] },
-  lotus: { c: ['#f49ab4', '#fbc4d2'], size: 0.17, fall: 0.85, form: [0.75, 1, 4, 0], way: [1.2, 0.7, 0.45, 0] },
+  lotus: { c: ['#f49ab4', '#fbc4d2'], size: 0.22, fall: 0.85, form: [0.75, 1, 4, 0], way: [1.2, 0.7, 0.45, 0] },
   reed: { c: ['#efe8d8', '#d8ccb4'], size: 0.13, fall: 0.1, form: [1, 1, 3, 0], way: [1.5, 0.6, 0.4, 0] },
   maple: { c: ['#c8381c', '#e8922c'], size: 0.25, fall: 0.6, form: [1, 1, 2, 0], way: [1, 0.9, 0.85, 0] },
   plum: { c: ['#d8405c', '#f08c9c'], size: 0.1, fall: 0.55, form: [1, 0.9, 0, 0], way: [0.7, 1, 1, 0] },
