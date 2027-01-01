@@ -32,7 +32,7 @@
 ## 往哪里加
 
 - 新景物：模型写在 `world/`，在 `stream.js` 或相应的 `game/` 模块里决定出现在哪一段。
-- 新动物：走兽用 `world/rig.js` 的骨架，行为写进 `game/beasts.js`；船上的猫自成一套：`world/catbody.js` 管身形、毛色和姿态，`world/cat.js` 管它想做什么、往哪儿去；水鸟看 `game/fowl.js`；船头的鹈鹕是 `world/pelican.js`（身形）和 `game/pelican.js`（歇、捕鱼、来回飞）；成群的飞鸟用 `world/life.js` 的 `Birds`，燕子见 `world/swallow.js`。
+- 新动物：走兽用 `world/rig.js` 的骨架，行为写进 `game/beasts.js`；船上的猫自成一套：`world/catbody.js` 管身形、毛色和姿态，`world/cat.js` 管它想做什么、往哪儿去；水鸟看 `game/fowl.js`；有歇脚处的大鸟是 `game/pelican.js`（歇、下水、来回飞；姿势是一组数，靠过去不跳），身形在 `world/pelican.js`，沿河木桩台的位置也在那里（`ROOST`）；船头的鸬鹚 `game/cormorant.js` 接着它写，只换姿势、动作和潜水，身形在 `world/cormorant.js`；成群的飞鸟用 `world/life.js` 的 `Birds`，燕子见 `world/swallow.js`。
 - 新的随机效果：可重复的（布景）用 `rng(种子)`，随手的用 `util.js` 的 `R`、`rr`、`pick`。
 
 ## 检查

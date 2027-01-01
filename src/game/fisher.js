@@ -30,7 +30,7 @@ export class Fisher {
   }
   reset() { if (this.on) this.hide(); }
   hide() { this.on = false; this.m.visible = false; for (const b of this.b) this.home(b); if (this.it) { this.it.dead = true; this.it = null; this.g.touch.sweep(); } }
-  home(b) { if (b.q.parent !== this.m) { this.m.add(b.q); } b.st = 'sit'; b.t = rr(2, 8); b.f.visible = false; b.dry = b.wantDry = 0; }
+  home(b) { if (b.q.parent !== this.m) { this.m.add(b.q); b.q.position.set(b.x, HALF, b.z); b.q.rotation.set(0, b.r, 0); } b.st = 'sit'; b.t = rr(2, 8); b.f.visible = false; b.dry = b.wantDry = 0; }
   /** 世界坐标里的筏上位置 */
   slot(b, o = V3()) { return o.set(b.x, HALF, b.z).applyMatrix4(this.m.matrixWorld); }
   /** 离船多近，水声就多响 */
@@ -68,7 +68,7 @@ export class Fisher {
     else if (b.st === 'dive') { /* 一弓身，头先下去；水上只留一圈圈细纹 */ const u = b.dl - b.t, k = smooth(0, 0.7, u); q.rotation.x = -1.5 * k; q.position.y = -0.215 - 0.85 * smooth(0.1, 0.9, u) + 0.16 * Math.sin(clamp(u / 0.5) * Math.PI); q.visible = u < 1.1; const nx = q.position.x - Math.sin(b.yaw) * 0.5 * dt, nz = q.position.z - Math.cos(b.yaw) * 0.5 * dt; if (height(nx, nz) < -0.7) { q.position.x = nx; q.position.z = nz; } if ((b.bub = (b.bub || 0.8) - dt) < 0 && u > 1) { b.bub = rr(0.5, 1); g.water.drop(q.position.x, q.position.z, 0.25, 0.14); }
       if (b.t < 0) { b.st = 'back'; q.visible = true; b.up = 0; b.f.visible = R() < 0.65; b.f.scale.setScalar(rr(0.75, 1.15)); b.t = 14; this.splash(q.position, 0.8); } }
     else if (b.st === 'back') { b.up += dt; const e = this.slot(b), dx = e.x - q.position.x, dz = e.z - q.position.z, d = Math.hypot(dx, dz), to = Math.atan2(-dx, -dz), er = angDiff(b.yaw, to); b.yaw += clamp(er * 2.2, -1.8, 1.8) * dt; const v = 0.55 * clamp(b.up - 0.3) * (1 - 0.6 * Math.min(1, Math.abs(er))); q.position.x -= Math.sin(b.yaw) * v * dt; q.position.z -= Math.cos(b.yaw) * v * dt; q.position.y = lerp(-0.6, -0.215, smooth(0, 0.35, b.up)) + 0.012 * Math.sin(t * 3); q.rotation.set(0.35 * smooth(0, 0.3, b.up) * smooth(1.4, 0.6, b.up), b.yaw, 0.05 * Math.sin(b.up * 22) * smooth(1.6, 0.5, b.up)); if (d < 1.05 || b.t < 0) { b.st = 'land'; b.d = 0; b.a = q.position.clone(); b.wantDry = 0.8; b.yaw = to; this.splash(q.position, 0.4); } if ((b.wk = (b.wk || 0) - dt) < 0) { b.wk = 0.8; g.water.drop(q.position.x, q.position.z, 0.22, 0.12); } }
-    else if (b.st === 'land') { b.e = this.slot(b); if (fly(b.e.y, 0.26)) { const y = b.yaw - m.rotation.y; m.add(q); b.st = 'sit'; b.r = Math.atan2(Math.sin(y), Math.cos(y)); b.t0 = b.t = rr(9, 15); b.eat = b.t - 1.7; b.wantDry = day ? 1 : 0; } }
+    else if (b.st === 'land') { b.e = this.slot(b); if (fly(b.e.y, 0.26)) { const y = b.yaw - m.rotation.y; m.add(q); b.st = 'sit'; b.r = Math.atan2(Math.sin(y), Math.cos(y)); q.position.set(b.x, HALF, b.z); q.rotation.set(0, b.r, 0); b.t0 = b.t = rr(9, 15); b.eat = b.t - 1.7; b.wantDry = day ? 1 : 0; } }
 
   }
 }

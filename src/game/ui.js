@@ -121,7 +121,7 @@ export class UI {
   /** 立刻换字，不淡出淡入：倒数用 */
   now(t, sec) { clearTimeout(this.hT); this.hintT = sec; this.hintS = t; this.say(t); this.on(this.eHint, 1); }
   /** 竹筒没放成：字就写在按钮上 */
-  rough(full) { const b = this.eBt, o = en('封进竹筒', 'Set it adrift'); b.innerHTML = full ? en('三只还在漂，等人捞起', 'Three adrift, wait for a finder') : en('水急，稍后再放', 'Rough water, try later'); clearTimeout(this.rT); this.rT = setTimeout(() => { b.innerHTML = o; }, 4000); }
+  rough(full) { const b = this.eBt, o = en('封进竹筒', 'Set it adrift'); b.innerHTML = full ? en('放得有点多了，歇一会儿', 'That is plenty for now, rest a while') : en('水急，稍后再放', 'Rough water, try later'); clearTimeout(this.rT); this.rT = setTimeout(() => { b.innerHTML = o; }, 4000); }
   say(t) { const [a, b] = t.split('¦'); this.eHint.innerHTML = b ? en(a, b) : a; }
   hint(t, sec = 0, up = false) { this.hintT = sec; if (!t) { this.on(this.eHint, 0); this.hintS = ''; return; } if (t === this.hintS && this.eHint.classList.contains('on')) return; this.hintS = t; this.eHint.classList.toggle('up', up); if (this.eHint.classList.contains('on')) { this.on(this.eHint, 0); clearTimeout(this.hT); this.hT = setTimeout(() => { if (!this.hintS) return; this.say(this.hintS); this.on(this.eHint, 1); }, 650); } else { clearTimeout(this.hT); this.say(t); this.on(this.eHint, 1); } }
   openBook() {

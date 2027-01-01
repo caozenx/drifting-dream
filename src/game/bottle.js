@@ -31,7 +31,7 @@ export class Bottles {
   get ready() { return this.on && !this.off && this.n.length >= 4 && !this.busy; }
   async send() {
     if (!this.ready) return false; this.busy = true; const g = this.g, n = this.n.map(q => [q[0], q[1]]);
-    const r = await g.post.ask('bottle', { n }); if (!r.ok) { this.busy = false; g.ui.rough(r.s === 403); return false; } this.n.length = 0; if (r.d.i) g.save.bot.push([r.d.i, Date.now()]); if (g.save.bot.length > 60) g.save.bot.shift(); g.persist();
+    const r = await g.post.ask('bottle', { n }); if (!r.ok) { this.busy = false; g.ui.rough(r.s === 429); return false; } this.n.length = 0; if (r.d.i) g.save.bot.push([r.d.i, Date.now()]); if (g.save.bot.length > 60) g.save.bot.shift(); g.persist();
     this.busy = false; const b = g.boat, f = b.fwd, sd = R() < 0.5 ? -1 : 1, x = b.pos.x + f.x * 2 - f.z * 2.4 * sd, z = b.pos.z + f.z * 2 + f.x * 2.4 * sd; this.f.add(x, z, { s: 1.25, gl: 1.4, gone: 26, vx: -f.z * 1.1 * sd, vz: f.x * 1.1 * sd + f.z * b.speed * 0.8, sp: 0.6 }); g.water.drop(x, z, 1, 0.7); g.audio.drop(0.3, sd * 0.3, 0, 0.2); g.audio.any('tap', 5, { v: 0.12, rate: 1.7, pan: sd * 0.3 }); return true;
   }
   /* —— 捞别人的 —— */

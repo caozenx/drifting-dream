@@ -3,8 +3,8 @@
 认人：浏览器自己抽一张随机“船票”，放在 Authorization: Boat … 里；这里只存它的散列，不知道是谁，也不存来访地址。
 GET  …/api/bottle|letter   随手捞几只（没人捞过的先来）
 POST …/api/bottle {"n":[[音,毫秒],…]}   POST …/api/letter {"t":信,"n":署名,"p":第几处}   → {"i":编号}
-     403 {"e":"three"} 是已有三只在漂；422 {"e":"word"|"link","f":"t"|"n"} 是不收的话
-POST …/api/pick   {"i":编号}  捞起来了，放的人空出一个名额
+     竹筒随时能放，一人留十只在漂，多了自动撤掉自己最早放的；信最多三封在漂，再放就是 403 {"e":"three"}；422 {"e":"word"|"link","f":"t"|"n"} 是不收的话
+POST …/api/pick   {"i":编号}  捞起来了
 POST …/api/reply  {"i":编号,"t":信,"n":署名}  捞到的人回一封，每只一次
 GET  …/api/mail → {"m":[回信…],"f":还在漂的}   POST …/api/mail {"r":[编号…]}  看过了
 POST …/api/river  {"i":随机号,"g":0|1} → {"w":有没有人作伴,"y":对方为你亮过几次灯,"c":另外还有几只船}，只在内存里
@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 LETTERS = os.environ.get('LETTERS') == '1'  # 写信默认关着：不收也不发，旧信留在库里
 PORT = int(os.environ.get('PORT', 8097)); FILE = os.path.join(os.environ.get('STATE_DIRECTORY', '.'), 'bottles.jsonl')
-ORIGIN = set(os.environ.get('ORIGIN', '').split()); KEEP = 20000; THREE = 3
+ORIGIN = set(os.environ.get('ORIGIN', '').split()); KEEP = 20000; THREE = 3; TEN = 10
 lock = threading.Lock(); used = defaultdict(deque)
 
 here = {}; polls = defaultdict(deque)
@@ -163,7 +163,8 @@ def words_ok(q):
         e = bad(v)
         if e: return (422, {'e': e, 'f': k}), None, None
     return None, t, n
-def adrift(me): return db.execute("SELECT COUNT(*) FROM items WHERE u=? AND c=0 AND h=0 AND (k='b' OR ?)", (me, LETTERS)).fetchone()[0]
+def adrift(me):  # 还有几封信没人捞
+    return db.execute("SELECT COUNT(*) FROM items WHERE u=? AND c=0 AND h=0 AND k='l'", (me,)).fetchone()[0]
 
 def put(k, q, me, who, now):
     if not me: return 401, {}
@@ -175,10 +176,11 @@ def put(k, q, me, who, now):
         e, t, name = words_ok(q); p = q.get('p')
         if e: return e
         if type(p) is not int or not 0 <= p <= 9: return 400, {}
-    if adrift(me) >= THREE: return 403, {'e': 'three'}
+    if k == 'l' and adrift(me) >= THREE: return 403, {'e': 'three'}
     if k == 'l' and db.execute("SELECT 1 FROM items WHERE k='l' AND t=? LIMIT 1", (t,)).fetchone(): return 409, {}
     if not allow('put', who, 12, 400, now): return 429, {}
     i = secrets.token_hex(5); db.execute('INSERT INTO items(i,k,u,t,n,p,d,at) VALUES(?,?,?,?,?,?,?,?)', (i, k, me, t, name, p, day(), int(time.time())))
+    if k == 'b': db.execute("DELETE FROM items WHERE rowid IN (SELECT rowid FROM items WHERE u=? AND k='b' AND c=0 AND h=0 ORDER BY rowid DESC LIMIT -1 OFFSET ?)", (me, TEN))
     db.execute('DELETE FROM items WHERE rowid <= (SELECT MAX(rowid) FROM items) - ?', (KEEP,)); return 201, {'i': i, 'f': adrift(me)}
 
 def pick(q, me, who, now):
