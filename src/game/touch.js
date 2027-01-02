@@ -48,7 +48,7 @@ export class Touch {
     else if (k === 'turtle') { kind = 'yin'; a.any('tap', 5, { v: v * 0.2, rate: 0.9, pan: pn }); a.inst('yin', m, { v: v * 0.5, pan: pn }); }
     else if (k === 'leopard' || k === 'panda') { kind = 'yin'; a.inst('yin', m, { v: v * 0.55, pan: pn }); a.inst('harp', a.deg(d + 4), { v: v * 0.3, pan: pn, t: T + 0.2 }); }
     else if (k === 'person') { kind = 'xiao'; a.inst('xiao', a.deg(d), { v: v * 0.2, atk: 0.06, dur: 1.2, pan: pn }); }
-    else if (k === 'temple') { kind = 'bell'; if (own) { a.bell(0.32, pn); g.pulse(g.boat.pos.x + 20, g.boat.pos.z - 10, { sp: 11, k: 0.2, d: 7 }); } }
+    else if (k === 'temple') { kind = 'bell'; if (own) { a.bell(0.32, pn); } }
     else if (k === 'pav') { kind = 'bell'; a.chime(a.deg(d + 5), v * 0.12, pn); a.inst('bell', m, { v: v * 0.3, pan: pn }); }
     it.on?.(v, own); if (k === 'star' || k === 'float' || k === 'lantern' || k === 'lamp' || own && k !== 'rock' && k !== 'house') g.hits.push([p.x, py + 0.2, p.z, Math.min(4, 1 + it.r * 1.1), k === 'peach' || k === 'lotus' ? '#ffa8c0' : k === 'star' ? '#c8dcff' : '#ffe0a0', (k === 'star' || k === 'float' ? 0.5 : 0.16) * v, 0]); if (own) this.remember(d, kind, p);
   }

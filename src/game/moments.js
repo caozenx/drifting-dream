@@ -29,7 +29,7 @@ export class Moments {
   moored(dt, t) {
     const m = this.at, g = this.g, b = g.boat, a = g.audio; m.t += dt; const k = clamp(m.t / m.T), e = k * k * (3 - 2 * k), v = Math.hypot(m.x - m.p0.x, m.z - m.p0.z) / m.T * 6 * k * (1 - k); b.pos.x = lerp(m.p0.x, m.x, e); b.pos.z = lerp(m.p0.z, m.z, e); b.speed = v; const dir = Math.atan2(-(m.x - m.p0.x), -(m.z - m.p0.z)), via = m.p0.z > m.z + 4 ? clamp(angDiff(m.y0, dir), -0.7, 0.7) * Math.sin(k * Math.PI) * 0.8 : 0; b.yaw = m.y0 + angDiff(m.y0, m.y1) * e + via; b.turn = 0;
     if (k < 1) return; this.evT -= dt; if (this.evT > 0) return; const kd = m.q.k, pn = clamp(m.sd * 0.4, -0.6, 0.6);
-    if (kd === 'bell' || kd === 'snow') { this.evT = rr(15, 24); a.bell(0.3, pn); g.pulse(b.pos.x + m.sd * 24, b.pos.z - 6, { sp: 10, k: 0.2, d: 8 }); }
+    if (kd === 'bell' || kd === 'snow') { this.evT = rr(15, 24); a.bell(0.3, pn); }
     else if (kd === 'tea') { this.evT = rr(4, 9); const q = R(); if (q < 0.4) a.clack(rr(0.04, 0.08), pn); else if (q < 0.7) a.pour(0.05, pn, 1.6); else { const d = rr(4, 7) | 0; [0, 1, -1].forEach((o, i) => a.inst('xiao', a.deg(d + o), { t: a.ctx?.currentTime + i * 0.9, v: 0.06, atk: 0.2, dur: 1.5, pan: pn })); } }
     else if (kd === 'rain') { this.evT = rr(0.25, 0.8); a.leafDrop(rr(0.4, 1), rr(0.05, 0.12), rr(-0.5, 0.5)); }
     else if (kd === 'peach') { this.evT = rr(7, 13); if (R() < 0.6) a.shot(R() < 0.5 ? 'thrush_1' : 'thrush_2', { v: 0.09, pan: pn }); else a.inst('harp', a.deg(rr(5, 10) | 0), { v: 0.1 }); }

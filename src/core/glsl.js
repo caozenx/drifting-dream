@@ -137,8 +137,8 @@ vec3 shBack(vec3 wp){ vec2 d=wp.xz-uHull.xy; float k=smoothstep(9.,6.,length(d))
 float shadowSoft(vec3 wp,vec2 wob){
   if(uShA<.01||uClip>.5) return 1.;
   vec3 w0=shBack(wp); w0.xz+=wob; vec4 q=uShM*vec4(w0,1.); vec3 s=q.xyz*.5+.5; vec2 e=abs(s.xy-.5); float edge=smoothstep(.5,.40,max(e.x,e.y)); if(edge<=0.||s.z>1.) return 1.;
-  float k=0.; vec2 P=uShPx*vec2(3.2); for(int i=0;i<8;i++){ float a=float(i)*2.39996, r=sqrt((float(i)+.5)/8.); k+=smoothstep(-.0004,.0012,texture2D(tShadow,s.xy+vec2(cos(a),sin(a))*r*P).r-s.z+.0009); }
-  return 1.-(1.-k/8.)*edge*uShA; }
+  float k=0.; vec2 P=uShPx*vec2(3.2); float N=dot(wp-uCamPos,wp-uCamPos)>1000.?4.:8.; /* 三十米外柔边已不到一个像素 */ for(int i=0;i<8;i++){ if(float(i)>=N) break; float a=float(i)*2.39996, r=sqrt((float(i)+.5)/8.); k+=smoothstep(-.0004,.0012,texture2D(tShadow,s.xy+vec2(cos(a),sin(a))*r*P).r-s.z+.0009); }
+  return 1.-(1.-k/N)*edge*uShA; }
 float shadowAt(vec3 wp,vec3 n){
   if(uShA<.01||uClip>.5) return 1.;
   wp=shBack(wp);

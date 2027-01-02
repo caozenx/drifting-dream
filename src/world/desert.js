@@ -16,14 +16,20 @@ const _c = {}, once = (k, f) => _c[k] ??= f();
 
 /** 夯土烽燧：一层土一层芦苇地筑上去，风把棱角都磨圆了，顶上塌了一角 */
 const towerGeo = () => once('tower', () => {
-  const b = new GeoBuilder(), r = rng(8), NY = 30, NA = 44, H = 8.6, pos = [], col = [], idx = [], t = new THREE.Color(), A = C('#b8925f'), B = C('#8f6c45'), D = C('#6e5636');
-  const P = (i, j) => { const a = i / NA * TAU, v = j / NY, y = -1.5 + v * (H + 1.5), w = lerp(3.9, 2.55, v), c = Math.cos(a), s = Math.sin(a), q = w / Math.pow(Math.abs(c) ** 6 + Math.abs(s) ** 6, 1 / 6), lay = Math.abs(((y / 0.52) % 1 + 1) % 1 - 0.5), e = (fbm(a * 3 + 2, y * 0.5, 3) - 0.45) * 0.9 + (lay < 0.1 ? -0.12 : 0.05) - 0.7 * smooth(0.55, 0.75, noise2(a * 1.6 + 5, y * 0.32)), top = v > 0.99 ? (fbm(c * 1.7 + 4, s * 1.7, 3) - 0.62) * 3.4 - 1.5 * smooth(0.1, 0.9, c) : 0; return [c * (q + e), y + top * (v > 0.9 ? 1 : 0), s * (q + e), lay]; };
-  for (let j = 0; j <= NY; j++) for (let i = 0; i <= NA; i++) { const [x, y, z, l] = P(i % NA, j); pos.push(x, y, z); t.copy(A).lerp(B, clamp(0.3 + 1.1 * (fbm(i * 0.3, y * 0.7, 3) - 0.2))).lerp(D, l < 0.1 ? 0.6 : 0); col.push(t.r, t.g, t.b); }
+  const b = new GeoBuilder(), r = rng(8), NY = 58, NA = 44, H = 8.6, pos = [], col = [], idx = [], t = new THREE.Color(), A = C('#b8925f'), B = C('#8f6c45'), D = C('#6e5636'), SD = C('#c4a272');
+  const P = (i, j) => { const a = i / NA * TAU, v = j / NY, y = -3.4 + v * (H + 3.4), w = lerp(3.9, 2.55, clamp(y / H)), /* 脚下塌下来的土，一坡一坡堆着，和沙丘接上 */ tal = 3.4 * Math.pow(smooth(2.5, -3.2, y), 1.35) * (0.45 + 1.1 * noise2(a * 1.3 + 11, 2.7)), c = Math.cos(a), s = Math.sin(a), q = w / Math.pow(Math.abs(c) ** 6 + Math.abs(s) ** 6, 1 / 6), lay = Math.abs(((y / 0.52) % 1 + 1) % 1 - 0.5), e = (fbm(a * 3 + 2, y * 0.5, 3) - 0.45) * 0.9 + (lay < 0.1 ? -0.12 : 0.05) * smooth(-0.6, 0.8, y) + 0.16 * (1 - (((y / 0.52) % 1 + 1) % 1)) * smooth(0.2, 1, y) /* 每一层夯土都比下一层收进一指，雪便搁得住 */ + tal - 0.7 * smooth(0.55, 0.75, noise2(a * 1.6 + 5, y * 0.32)), top = v > 0.99 ? (fbm(c * 1.7 + 4, s * 1.7, 3) - 0.62) * 3.4 - 1.5 * smooth(0.1, 0.9, c) : 0; return [c * (q + e), y + top * (v > 0.9 ? 1 : 0), s * (q + e), lay]; };
+  for (let j = 0; j <= NY; j++) for (let i = 0; i <= NA; i++) { const [x, y, z, l] = P(i % NA, j); pos.push(x, y, z); t.copy(A).lerp(B, clamp(0.3 + 1.1 * (fbm(i * 0.3, y * 0.7, 3) - 0.2))).lerp(D, l < 0.1 ? 0.6 * smooth(-0.4, 0.8, y) : 0).lerp(SD, smooth(1.5, -1.1, y)); col.push(t.r, t.g, t.b); }
   for (let j = 0; j < NY; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, c = a + NA + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
   const o = pos.length / 3; pos.push(0, H - 1.9, 0); col.push(B.r, B.g, B.b); for (let i = 0; i < NA; i++) idx.push(NY * (NA + 1) + i, o, NY * (NA + 1) + i + 1);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); b.add(g, new THREE.Matrix4(), C('#ffffff'), { stroke: 0.9, snow: 2.4 });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); b.add(g, new THREE.Matrix4(), C('#ffffff'), { stroke: 0.9, snow: 3 });
   /* 夯层里露出来的苇秆与木骨 */ for (let i = 0; i < 46; i++) { const a = r() * TAU, y = 0.52 * (1 + (r() * 14 | 0)), q = lerp(3.9, 2.6, y / H) + r.range(-0.2, 0.1), k = Math.pow(Math.abs(Math.cos(a)) ** 6 + Math.abs(Math.sin(a)) ** 6, -1 / 6), p = V3(Math.cos(a) * q * k, y, Math.sin(a) * q * k); stick(b, p, p.clone().add(V3(Math.cos(a) * r.range(0.2, 0.5), r.range(-0.12, 0.05), Math.sin(a) * r.range(0.2, 0.5))), 0.02, 0.008, C('#a89060'), { n: 4, stroke: 0.3, snow: 2 }); }
   return b.build();
+});
+
+/** 脚下的坍土一点点贴到实际的坡面上，坡往下落它也跟着往下铺 */
+const settle = (g, x, y, z, ry) => once('settled', () => {
+  const p = g.attributes.position, c = Math.cos(ry), s = Math.sin(ry); for (let i = 0; i < p.count; i++) { const px = p.getX(i), py = p.getY(i), pz = p.getZ(i); if (py > 2.4) continue; const gy = height(x + c * px + s * pz, z - s * px + c * pz) - y; p.setY(i, lerp(py, gy - 0.3 * smooth(-1.6, -3.2, py), smooth(2.4, -2.4, py))); }
+  p.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); return g;
 });
 
 /** 依崖的楼阁：一层层飞檐贴着石壁往上收，最上一重檐探过崖顶。正面朝 +z */
@@ -54,7 +60,7 @@ const In = (ch, s) => s >= ch.s0 && s < ch.s0 + CELL, Z = (ch, s) => ch.z0 - (s 
 /** 这一段有没有沙；沙丘上该长什么、摆什么 */
 export function* desert(ch, { put, sp, taken, r, world }) {
   if (ch.s0 + CELL <= SAND.s0 || ch.s0 >= SAND.s1) return; const own = (g, m, x, y, z, ry = 0) => { const q = new THREE.Mesh(g, m); q.position.set(x, y, z); q.rotation.y = ry; ch.add(q); return q; }, at = (s, sd, d) => { const z = Z(ch, s), x = cx(z) + sd * (hw(z) + d); return [x, height(x, z), z]; };
-  if (In(ch, TOWER.s)) { const [x, y, z] = at(TOWER.s, TOWER.sd, TOWER.d), m = own(towerGeo(), solidMaterial(), x, y - 0.25, z, 0.5); m.userData.keep = true; taken.push([x, z, 7.5]); ch.items.push({ kind: 'house', x, y: y + 4, z, r: 4, deg: 2 });
+  if (In(ch, TOWER.s)) { const [x, y, z] = at(TOWER.s, TOWER.sd, TOWER.d), m = own(settle(towerGeo(), x, y - 0.25, z, 0.5), solidMaterial(), x, y - 0.25, z, 0.5); m.userData.keep = true; taken.push([x, z, 7.5]); ch.items.push({ kind: 'house', x, y: y + 4, z, r: 4, deg: 2 });
     /* 一截矮墙顺着坡往下走，越远越矮，最后没进沙里 */ const b = new GeoBuilder(); for (let i = 0; i < 20; i++) { const k = i / 19, px = x - 1.2 - 2.2 * Math.sin(i * 0.12), pz = z - 3.6 - i * 0.84, h = 2.1 * (1 - k) ** 0.75 * (0.7 + 0.6 * noise2(i * 0.7, 3)); b.add(prim.box(), mat(px, height(px, pz) + h / 2 - 0.5, pz, 0, r.range(-0.1, 0.1), 0, r.range(0.75, 1.0), h + 1, 0.95), C('#b08a5a').multiplyScalar(r.range(0.88, 1.08)), { stroke: 0.95, snow: 2.4 }); if (i % 4 === 0) taken.push([px, pz, 1.8]); } const g = b.build(); ch.own.push(g); own(g, solidMaterial(), 0, 0, 0); yield; }
   if (In(ch, MOON.s + 17)) { /* 月牙泉边一座亭 */ const [x, , z] = at(MOON.s + 17, MOON.sd, 29), y = Math.max(0.9, height(x, z)), g = world.pav2 ??= pavilion(); g.position.set(x, y - 0.3, z); g.rotation.y = 0.4; ch.add(g); ch.keep2 = g; taken.push([x, z, 6]); ch.lamps.push({ x, y: y + 3.2, z }); ch.items.push({ kind: 'pavilion', x, y: y + 3, z, r: 3.6, deg: 3 }); yield; }
   const dry = (a, b, f = 20) => s => smooth(a - f, a, s) * smooth(b + f, b, s), dP = s => Math.max(0.35 * dry(2070, 2096)(s), dry(2216, 2322)(s)), dT = dry(2012, 2325), dB = dry(1996, 2318), noMoon = q => Math.hypot(q.x - at(MOON.s, MOON.sd, MOON.d)[0], q.z - Z(ch, MOON.s)) > 12;

@@ -25,8 +25,7 @@ export class Sky {
         float hz=smoothstep(.0,.16,d.y);
         // 云：横向拉长的水墨笔意
         vec2 cp=d.xz/(max(d.y,.0)+.22); cp-=uAir.zw*.0013;
-        float q=fbm(cp*vec2(.9,2.1)+fbm(cp*1.3+uTime*.01)*1.4);
-        float cl=smoothstep(.48,.86,q)*uCloud*smoothstep(.0,.1,d.y)*smoothstep(1.05,.25,d.y);
+        float q=0., cl=uCloud*smoothstep(.0,.1,d.y)*smoothstep(1.05,.25,d.y); if(cl>.003||uHalo>.01){ q=fbm(cp*vec2(.9,2.1)+fbm(cp*1.3+uTime*.01)*1.4); cl*=smoothstep(.48,.86,q); } else cl=0.;
         // 星
         float ga=uTime*.0004, cr=cos(ga), sr=sin(ga); /* 只随时间极慢地转，和船走多快无关 */ vec3 g=vec3(d.x,cr*d.y-sr*d.z,sr*d.y+cr*d.z);
         vec3 st=vec3(0.);

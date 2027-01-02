@@ -177,7 +177,7 @@ function padMaterial() {
       float r=length(vL.xz), a=atan(vL.z,vL.x); float dc=distance(vW,uCamPos), nr=smoothstep(50.,14.,dc);
       // 叶脉：二十一条主脉，近缘处分叉
       float k=a*21./6.2831; float f=abs(fract(k)-.5); float fk=abs(fract(k*2.+.5)-.5); float wd=.035/max(r,.12); float aa=fwidth(k)*.7+.002; float vein=1.-smoothstep(wd,wd+aa,.5-f); vein=max(vein,(1.-smoothstep(wd*2.2,wd*2.2+aa*2.,.5-fk))*smoothstep(.5,.66,r)*.7); vein*=smoothstep(1.,.86,r)*nr;
-      float web=vn(vec2(a*34.,r*42.))*nr; float mott=fbm(vL.xz*3.+vC.xy*9.);
+      float web=vn(vec2(a*34.,r*42.))*nr; vec2 mq=vL.xz*3.+vC.xy*9.; float mott=(.5*vn(mq)+.25*vn(mat2(1.6,1.2,-1.2,1.6)*mq))*1.25;
       vec3 b=mix(vec3(.045,.16,.075),vec3(.16,.34,.13),r*.75+mott*.35-.12)*vC; b=mix(b,vec3(.34,.50,.24),vein*.42); b*=.88+.24*web; b=mix(b,vec3(.42,.27,.13),smoothstep(.90,1.,r+mott*.08-.03)*.6); b=mix(b,vec3(.48,.58,.36),smoothstep(.10,.03,r)); b=seaF(b,vW.xz);
       vec3 n=normalize(vN+vec3(cos(a),0.,sin(a))*(vein*.18)*nr); bool bk=!gl_FrontFacing; if(bk){ n=-n; b=b*1.15+vec3(.05,.07,.05); }
       vec3 V=normalize(uCamPos-vW); float sh=shadowAt(vW,vec3(0.,1.,0.)); float nl=dot(n,uLightDir);
@@ -203,7 +203,7 @@ const farFirst = S => [...S].sort((a, b) => a.z - b.z);
 const NEARD = 20;
 function twoTier(S, G, mat, at) {
   const n = S.length, rev = {}, fa = {}; for (const k in at) { const [a, w] = at[k]; fa[k] = new THREE.InstancedBufferAttribute(a, w); rev[k] = new THREE.InstancedBufferAttribute(new Float32Array(a.length), w); }
-  const F = new THREE.InstancedMesh(share(G[1], fa), mat, n), N = new THREE.InstancedMesh(share(G[0], rev), mat, n); let c = n, q = n, lv = 0;
+  const F = new THREE.InstancedMesh(share(G[1], fa), mat, n), N = new THREE.InstancedMesh(share(G[0], rev), mat, n); let c = n, q = n, lv = 0; F.renderOrder = 0.05; /* 近的先画，被挡住的远叶就不必上色 */
   const flip = (a, b, w, i) => { const o = (n - 1 - i) * w; for (let k = 0; k < w; k++) b[o + k] = a[i * w + k]; };
   const o = { F, N, /** 改了第 i 株的某个属性 */ set(k, i, ...v) { const w = at[k][1], a = fa[k].array; for (let e = 0; e < v.length; e++) a[i * w + e] = v[e]; flip(a, rev[k].array, w, i); fa[k].needsUpdate = rev[k].needsUpdate = true; }, get: (k, i) => fa[k].array[i * at[k][1]],
     mat(i, M) { F.setMatrixAt(i, M); N.setMatrixAt(n - 1 - i, M); F.instanceMatrix.needsUpdate = N.instanceMatrix.needsUpdate = true; }, tint(i, C) { F.setColorAt(i, C); N.setColorAt(n - 1 - i, C); },

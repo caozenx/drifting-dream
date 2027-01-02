@@ -39,7 +39,7 @@ export class Water {
       varying vec3 vW; varying float vCl; uniform mat4 uReflM; uniform sampler2D tRefl,tRip; uniform float uReflS; uniform vec2 uRC,uRes;
       uniform vec3 uDeep,uShallow,uGlitCol,uFoamCol,uMoonDir,uMoonCol,uTrailCol; uniform vec4 uCvP[5]; uniform vec3 uCvQ[5]; uniform float uWave,uGlit,uReflK,uMirror,uTrail,uAlive,uMoonA,uSea;
       vec2 wn(vec2 p,float t){ // 噪声梯度
-        float e=.12; float a=vn(p+t),b=vn(p+vec2(e,0.)+t),c=vn(p+vec2(0.,e)+t); return vec2(a-b,a-c)/e; }
+        return -vnd(p+t+.06).yz; }
       void main(){
         vec3 V=uCamPos-vW; float dist=length(V); V/=dist;
         vec2 p=vW.xz; float t=uTime;
@@ -86,16 +86,15 @@ export class Water {
           body=mix(body*mix(1.,cv.x,cv.y),lit,cv.z*.94); body+=(w*.5+vec3(.02,.05,.05))*pointLights(vW,vec3(0.,1.,0.))*cv.y; refl=mix(refl,min(refl,day*(.22+1.6*cv.x)+refl*.12)*mix(vec3(1.),vec3(.72,.95,1.04),.8),cv.z); fr*=1.-cv.z*(.16+.34*cv.x); }
         vec3 c=mix(body,refl,clamp(fr,0.,1.));
         // 月光碎金：以高频法线求镜面
-        if(uGlit>.01){
+        vec3 H0=normalize(V+uMoonDir); if(uGlit>.01&&H0.y>.70){ /* 离日月的倒影太远，碎金落不到，不必算 */
           vec2 hn=n*1.5+wn(p*vec2(1.1,2.6)+vec2(0.,t*.5),t*.4)*.075*near+wn(p*vec2(.22,.8),t*.3)*.10;
-          vec3 H=normalize(V+uMoonDir); vec3 gn=normalize(vec3(hn.x,1.,hn.y)); float s=pow(max(dot(gn,H),0.),260.)*1.5+pow(max(dot(gn,H),0.),50.)*.12;
+          vec3 H=H0; vec3 gn=normalize(vec3(hn.x,1.,hn.y)); float s=pow(max(dot(gn,H),0.),260.)*1.5+pow(max(dot(gn,H),0.),50.)*.12;
           s=s/(1.+s*1.1*uNight); c+=uGlitCol*s*sh*uGlit*cv.x*uMoonA*mix(1.,.62,uNight)*smoothstep(-.03,.06,uMoonDir.y); }
         // 点光碎影
-        /* 灯在船里，船舷挡着：近舷处照不到，越往外越显，被水纹揉成一片片碎金 */ vec2 gn2=n*2.2+wn(p*vec2(1.5,3.4)+vec2(0.,t*.6),t*.5)*.055*near; float own=smoothstep(.10,1.5,hdd), fk=.45+.75*smoothstep(.35,.75,vn(p*vec2(1.2,4.2)+vec2(t*.25,t*.5)));
-        for(int i=0;i<${6};i++){ vec3 L=uPL[i].xyz-vW; float d2=dot(L,L); vec3 H=normalize(V+normalize(L)); float s=pow(max(dot(normalize(vec3(gn2.x,1.,gn2.y)),H),0.),120.); c+=uPC[i]*s*.85*fk*mix(own,1.,smoothstep(30.,60.,dot(uPL[i].xz-uHull.xy,uPL[i].xz-uHull.xy)))/(1.+d2*.006); }
-        float fo=smoothstep(.10,.9,rp.b)*(.3+.7*vn(p*4.+t)); c+=uFoamCol*(uAmbCol+uLightCol*.5)*fo*.17;
-        c+=uFoamCol*(uAmbCol+uLightCol*.5)*smoothstep(.034,.006,hdd)*smoothstep(.42,.75,vn(p*5.+t*.5))*.085; // 水线上断续的一丝亮
-        c+=uTrailCol*smoothstep(.03,1.,rp.b)*uTrail*(.5+.7*vn(p*3.-t));
+        /* 灯在船里，船舷挡着：近舷处照不到，越往外越显，被水纹揉成一片片碎金 */ if(uNight>.02){ float nk=smoothstep(.02,.09,uNight); vec2 gn2=n*2.2+wn(p*vec2(1.5,3.4)+vec2(0.,t*.6),t*.5)*.055*near; float own=smoothstep(.10,1.5,hdd), fk=.45+.75*smoothstep(.35,.75,vn(p*vec2(1.2,4.2)+vec2(t*.25,t*.5)));
+        for(int i=0;i<${6};i++){ vec3 L=uPL[i].xyz-vW; float d2=dot(L,L); vec3 H=normalize(V+normalize(L)); float s=pow(max(dot(normalize(vec3(gn2.x,1.,gn2.y)),H),0.),120.); c+=uPC[i]*s*.85*fk*nk*mix(own,1.,smoothstep(30.,60.,dot(uPL[i].xz-uHull.xy,uPL[i].xz-uHull.xy)))/(1.+d2*.006); } }
+        if(rp.b>.03){ float fo=smoothstep(.10,.9,rp.b)*(.3+.7*vn(p*4.+t)); c+=uFoamCol*(uAmbCol+uLightCol*.5)*fo*.17; c+=uTrailCol*smoothstep(.03,1.,rp.b)*uTrail*(.5+.7*vn(p*3.-t)); }
+        if(hdd<.034) c+=uFoamCol*(uAmbCol+uLightCol*.5)*smoothstep(.034,.006,hdd)*smoothstep(.42,.75,vn(p*5.+t*.5))*.085; // 水线上断续的一丝亮
         c*=1.-.13*gu; c+=uPulseCol*pu*.17;
         // 灵息：水下微光
         if(uAlive>.01){ float a=smoothstep(.62,.95,vn(p*.5+t*.12)*vn(p*1.3-t*.2)*1.9); c+=uTrailCol*a*uAlive*near; }

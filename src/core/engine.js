@@ -56,10 +56,10 @@ export class Engine {
         vec2 uv=vUv; vec2 q=(uv-.5)*vec2(uAspect,1.);
         vec3 c=texture2D(tScene,uv).rgb; c=vec3(c.x<60.?c.x:60.,c.y<60.?c.y:60.,c.z<60.?c.z:60.);
         // 接触阴影：物与物、物与地相接处自然变深
-        if(uAO>.01){ float d0=lin(uv); if(d0<110.){ float R=clamp(.55/d0,.002,.07), a0=6.2831*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))), oc=0.;
+        if(uAO>.01){ float d0=lin(uv); if(d0<110.){ float R=clamp(.55/d0,.002,.07), a0=6.2831*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))), oc=0., wt=smoothstep(.03,.12,abs(uCam.w+dot(uCam.xyz,vec3((uv-.5)*2.,1.))*d0)), K=wt>0.?1.:2.; /* 平水面上影子本来就淡，少取一半 */
           // 成对取样：平面（水面、地面）两侧相消，只有真正凹进去的地方才变深
-          for(int i=0;i<4;i++){ float a=a0+float(i)*2.399, r=R*sqrt((float(i)+.6)/4.); vec2 o=vec2(cos(a),sin(a)*uAspect)*r; vec2 u1=uv+o, u2=uv-o; if(min(min(u1.x,u1.y),min(u2.x,u2.y))<0.||max(max(u1.x,u1.y),max(u2.x,u2.y))>1.) continue; float l1=lin(u1), l2=lin(u2), df=d0-2./(1./l1+1./l2); /* 前头不相干的东西（隔得远）不算，免得轮廓外多一圈黑影 */ oc+=smoothstep(.02,.22,df)*smoothstep(1.3,.6,d0-min(l1,l2))*.85; }
-          c*=1.-min(oc/6.*1.25,.72)*uAO*mix(.25,1.,smoothstep(.03,.12,abs(uCam.w+dot(uCam.xyz,vec3((uv-.5)*2.,1.))*d0)))*smoothstep(110.,45.,d0)*exp(-d0*uAOF); /* 雾里的暗处也隔着雾，不然会浮在雾上头 */ /* 水面少用颗粒状的接触影 */ } }
+          for(int i=0;i<4;i++){ if(float(i)*K>3.5) break; float a=a0+float(i)*2.399, r=R*sqrt((float(i)*K+.6*K)/4.); vec2 o=vec2(cos(a),sin(a)*uAspect)*r; vec2 u1=uv+o, u2=uv-o; if(min(min(u1.x,u1.y),min(u2.x,u2.y))<0.||max(max(u1.x,u1.y),max(u2.x,u2.y))>1.) continue; float l1=lin(u1), l2=lin(u2), df=d0-2./(1./l1+1./l2); /* 前头不相干的东西（隔得远）不算，免得轮廓外多一圈黑影 */ oc+=smoothstep(.02,.22,df)*smoothstep(1.3,.6,d0-min(l1,l2))*.85*K; }
+          c*=1.-min(oc/6.*1.25,.72)*uAO*mix(.25,1.,wt)*smoothstep(110.,45.,d0)*exp(-d0*uAOF); /* 雾里的暗处也隔着雾，不然会浮在雾上头 */ /* 水面少用颗粒状的接触影 */ } }
         // 墨线：深度不连续处勾勒，飞白由噪声控制
         if(uEdge>.01){
           vec2 px=1.15/uRes; float d=lin(uv);
