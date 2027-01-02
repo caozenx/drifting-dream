@@ -1,3 +1,4 @@
+import { Qu } from './qu.js';
 import { dropOf, plink, caveIR } from './plink.js';
 import { rng, clamp } from '../core/util.js';
 import PITCH from './pack/pitch.json';
@@ -17,9 +18,6 @@ export const KEYS = {
   mist: { root: 50, mode: 'gong', bar: 7.6 }, peach: { root: 50, mode: 'gong', bar: 6.4 }, bamboo: { root: 57, do: 36, mode: 'yu', bar: 7.4 }, lotus: { root: 57, mode: 'zhi', bar: 6.8 },
   reed: { root: 52, mode: 'yu', bar: 7.6 }, town: { root: 52, mode: 'shang', bar: 7 }, maple: { root: 52, mode: 'yu', bar: 8 }, snow: { root: 54, do: 40, mode: 'shang', bar: 9.5 }, sand: { root: 52, mode: 'yu', bar: 9 }, star: { root: 50, mode: 'gong', bar: 8.4 },
 };
-/** 稀疏的乐句：[音级, 拍位]，留白比音多 */
-const PHRASES = [[[5, 0], [7, .9], [8, 1.7]], [[9, 0], [8, .7], [7, 1.3], [5, 2.4]], [[3, 0], [5, 1], [6, 1.6], [8, 3]], [[10, 0], [8, 1.2]], [[7, 0], [8, .35], [7, .8], [5, 1.6], [3, 2.8]], [[5, 0], [8, 1.4], [10, 2.6]], [[12, 0], [10, .6], [9, 1.1], [7, 2.2]], [[6, 0], [5, .8], [3, 2]]];
-const CHORDS = [[0, 3, 5], [-2, 3, 6], [1, 4, 7], [0, 3, 7], [-1, 2, 5]];
 const BEDS = ['lap', 'brook', 'fall', 'woods', 'dawn', 'wind', 'rain', 'leafrain', 'frog', 'cricket', 'night', 'cicada'];
 /** 可以各自调的几样声音；推过中间，走到哪里都有它，可当白噪音 */
 export const MIX = { rain: [['rain', 'leafrain'], 'rain', 0.6], water: [['lap', 'brook', 'fall'], 'brook', 0.36], wind: [['wind', 'woods'], 'wind', 0.34], bug: [['frog', 'cricket', 'night', 'cicada', 'dawn'], 'cricket', 0.26], qin: [[], '', 0] };
@@ -28,7 +26,7 @@ const TRIM = { xiao: 0.5, bell: 0.42, zheng: 1, yin: 1, harp: 0.95, deep: 0.7 };
 const INST = {}; for (const id in PITCH) { const [k] = id.split('_'); (INST[k] ??= []).push([PITCH[id], id]); }
 
 export class Audio {
-  constructor() { this.on = false; this.vol = 0.8; this.musicOn = true; this.seed = rng(Date.now() & 0xffff); this.duck = 1; this.B = {}; this.S = KEYS.mist; this.want = 'mist'; this.key = 'mist'; this.energy = 0; this.ambP = {}; this.live = {}; this.voices = 0; this.hidden = false; this.quiet = 0; this.revived = 0; this.lastPhrase = -1; this.lv = { rain: 0.5, water: 0.5, wind: 0.5, bug: 0.5, qin: 0.5 }; this.sk = this.se = 0; }
+  constructor() { this.on = false; this.vol = 0.8; this.musicOn = true; this.seed = rng(Date.now() & 0xffff); this.duck = 1; this.B = {}; this.S = KEYS.mist; this.want = 'mist'; this.key = 'mist'; this.energy = 0; this.ambP = {}; this.live = {}; this.voices = 0; this.hidden = false; this.quiet = 0; this.revived = 0; this.qu = new Qu(this.seed); this.lv = { rain: 0.5, water: 0.5, wind: 0.5, bug: 0.5, qin: 0.5 }; this.sk = this.se = 0; }
 
   async start(Ctx = window.AudioContext || window.webkitAudioContext, ctx) {
     if (this.on) { this.wake(); return; }
@@ -61,7 +59,8 @@ export class Audio {
     this.music = bus(this.musicOn ? 0.8 : 0, 0.42); this.sfx = bus(0.95, 0.42); this.dry = bus(0.95, 0.14); this.amb = bus(0.9, 0.03, 0);
     /* 手边的声音：不受远处那层“闷”的影响 */ { const g = this.near = G(0.95), w = G(0.1); g.connect(this.master); g.connect(w).connect(this.rev); }
     this.voices = 0; this.epoch = (this.epoch || 0) + 1; // 重建后重新计数，免得旧的计数把新声音挡在门外
-    this.A = {}; this.live = {}; for (const k of BEDS) { const g = G(0); g.connect(this.amb); this.A[k] = g; } this.levels(0.05);
+    this.A = {}; this.live = {}; for (const k of BEDS) { const g = G(0); this.A[k] = g; let n = g; const F = (type, f, dB = 0, Q = 0.5) => { const q = c.createBiquadFilter(); q.type = type; q.frequency.value = f; q.gain.value = dB; q.Q.value = Q; n.connect(q); n = q; };
+      /* 风去掉低处的隆隆；拍岸声原本全在低处，小喇叭放不出来，把清亮的那截提起来；溪水收一点尖 */ if (k === 'wind' || k === 'woods') { F('highpass', 260); F('highshelf', 3500, -3); } if (k === 'lap') { F('lowshelf', 220, -4); F('peaking', 1500, 8); } if (k === 'brook') F('highshelf', 4200, -5); n.connect(this.amb); } this.levels(0.05);
   }
   /** 谁还需要声音在后台继续：香、只听 */
   keep(n, on) { (this.kp ??= new Set())[on ? 'add' : 'delete'](n); if (!on && document.hidden) this.suspend(true); }
@@ -92,7 +91,7 @@ export class Audio {
     if (this.live[k]) return; const L = this.live[k] = { wait: true }; const b = await this.decode('b_' + k); if (this.live[k] !== L) return; if (!b) { setTimeout(() => { if (this.live[k] === L) delete this.live[k]; }, 8000); return; }
     const c = this.ctx, sr = b.sampleRate, x = Math.min(b.length * 0.2, sr * 3) | 0, n = b.length - x, o = c.createBuffer(2, n, sr);
     for (let ch = 0; ch < 2; ch++) { const a = b.getChannelData(Math.min(ch, b.numberOfChannels - 1)), d = o.getChannelData(ch), sh = b.numberOfChannels > 1 ? 0 : ch * (n * 0.43 | 0); for (let i = 0; i < n; i++) { let v; if (i < x) { const f = i / x * Math.PI / 2; v = a[i] * Math.sin(f) + a[n + i] * Math.cos(f); } else v = a[i]; d[(i + sh) % n] = v; } }
-    const s = c.createBufferSource(); s.buffer = o; s.loop = true; s.connect(this.A[k]); s.start(0, Math.random() * o.duration); L.src = s; L.wait = false;
+    const s = c.createBufferSource(); s.buffer = o; s.loop = true; if (k === 'brook') s.playbackRate.value = 0.86; /* 慢一点，水就圆、就深 */ s.connect(this.A[k]); s.start(0, Math.random() * o.duration); L.src = s; L.wait = false;
   }
   bedOff(k) { const L = this.live[k]; if (!L || L.wait) return; try { L.src.stop(); L.src.disconnect(); } catch { /* 已停 */ } delete this.live[k]; }
 
@@ -106,17 +105,17 @@ export class Audio {
   ir(len, decay) { const c = this.ctx, n = len * c.sampleRate | 0, b = c.createBuffer(2, n, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let lp = 0; for (let i = 0; i < n; i++) { const t = i / n, k = 0.5 * (1 - t) * (1 - t) + 0.04; lp += ((Math.random() * 2 - 1) - lp) * k; d[i] = lp * Math.pow(1 - t, decay) * Math.min(1, i / 700); } } return b; }
 
   // —— 放一个声音 ——
-  _play(buf, { v, rate = 1, pan = 0, t = 0, lp = 0, out, atk = 0, dur = 0, bend = 0, off = 0 }) {
+  _play(buf, { v, rate = 1, pan = 0, t = 0, lp = 0, out, atk = 0, dur = 0, bend = 0, off = 0, path = null }) {
     if (this.voices > 46) return null; const c = this.ctx, at = Math.max(c.currentTime, t || 0), s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner();
-    if (!isFinite(v) || !isFinite(rate) || !isFinite(pan)) return null; s.buffer = buf; s.playbackRate.setValueAtTime(clamp(rate, 0.25, 4), at); if (bend) { s.playbackRate.setValueAtTime(rate * Math.pow(2, bend / 12), at); s.playbackRate.exponentialRampToValueAtTime(rate, at + 0.2); }
+    if (!isFinite(v) || !isFinite(rate) || !isFinite(pan)) return null; s.buffer = buf; if (path) s.playbackRate.setValueCurveAtTime(path.map(v => clamp(rate * Math.pow(2, v / 12), 0.25, 4)), at, path.length / 40); else s.playbackRate.setValueAtTime(clamp(rate, 0.25, 4), at); if (bend) { s.playbackRate.setValueAtTime(rate * Math.pow(2, bend / 12), at); s.playbackRate.exponentialRampToValueAtTime(rate, at + 0.2); }
     g.gain.setValueAtTime(atk ? 0 : v, at); if (atk) g.gain.linearRampToValueAtTime(v, at + atk); if (dur) { g.gain.setValueAtTime(v, at + Math.max(atk, dur * 0.55)); g.gain.linearRampToValueAtTime(0, at + dur); }
     p.pan.value = clamp(pan, -0.85, 0.85); let n = s; if (lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.3; f.frequency.value = lp; n = s.connect(f); }
     n.connect(g).connect(p).connect(out); this.voices++; const ep = this.epoch; s.onended = () => { if (ep === this.epoch) this.voices--; p.disconnect(); }; s.start(at, off); if (dur) s.stop(at + dur + 0.05); return s;
   }
   /** 采样乐器：kind ∈ zheng yin harp xiao bell deep；m 为 midi。轻触音色暗，重触音色亮 */
-  inst(kind, m, { t = 0, v = 0.4, pan = 0, dur = 0, bend = 0, out, atk = 0 } = {}) {
+  inst(kind, m, { t = 0, v = 0.4, pan = 0, dur = 0, bend = 0, out, atk = 0, path, lp } = {}) {
     if (!this.on || v < 0.003) return; let best = null, bd = 99; for (const q of INST[kind] || INST.zheng) if (this.B[q[1]]) { const d = Math.abs(q[0] - m); if (d < bd) { bd = d; best = q; } }
-    if (!best) return; if (out !== this.music) v *= this.gainOf('qin'); const pl = kind === 'zheng' || kind === 'yin' || kind === 'harp'; this._play(this.B[best[1]], { v: v * (TRIM[kind] ?? 1), rate: Math.pow(2, (m - best[0]) / 12), pan, t, dur, bend, atk, out: out || this.sfx, lp: pl ? 1800 + 16000 * clamp(v * 1.7) : 0 }); this.energy = Math.min(1.6, this.energy + v * 0.8);
+    if (!best) return; if (out !== this.music) v *= this.gainOf('qin'); const pl = kind === 'zheng' || kind === 'yin' || kind === 'harp'; this._play(this.B[best[1]], { v: v * (TRIM[kind] ?? 1), rate: Math.pow(2, (m - best[0]) / 12), pan, t, dur, bend, atk, path, out: out || this.sfx, lp: lp ?? (pl ? 1800 + 16000 * clamp(v * 1.7) : 0) }); if (out !== this.music) this.energy = Math.min(1.6, this.energy + v * 0.8);
   }
   shot(id, { v = 0.5, rate = 1, pan = 0, t = 0, lp = 0, out, atk = 0 } = {}) { const b = this.on && this.B[id]; if (b && v > 0.002) this._play(b, { v, rate, pan, t, lp, atk, out: out || this.dry }); }
   any(id, n, o) { this.shot(`${id}_${1 + Math.random() * n | 0}`, o); }
@@ -193,20 +192,10 @@ export class Audio {
     if (now > (this.nextAmb || 0)) { // 鸟、滴水、鸮：一声一声地来，不是循环
       this.nextAmb = now + 1.6 + r() * 3.4; const p = this.ambP, bg = this.gainOf('bug'), bird = (p.birds || 0) * bg, pan = r() * 1.6 - 0.8, far = 0.3 + r() * 0.7;
       if (r() < bird) { const id = ['oriole_1', 'oriole_2', 'robin', 'warbler', 'warbler', 'thrush_1', 'thrush_2'][r() * 7 | 0]; this.shot(id, { v: 0.2 * far * (0.5 + bird), rate: 0.94 + r() * 0.12, pan, out: this.sfx, lp: 3500 + far * 9000 }); }
-      if (r() < (p.owl || 0) * 0.3) this.shot('owl', { v: 0.12 * bg, pan, out: this.sfx }); if (r() < 0.25) this.drop(0.03 + r() * 0.04, pan, now + r(), r());
+      if (r() < (p.owl || 0) * 0.3) this.shot('owl', { v: 0.12 * bg, pan, out: this.sfx }); if (r() < 0.34) this.drop(0.04 + r() * 0.05, pan, now + r(), r());
       if (r() < (p.crane || 0) * 0.2) this.shot(r() < 0.5 ? 'crane_1' : 'crane_2', { v: 0.07, pan, lp: 2200, out: this.sfx }); if (r() < (p.gust || 0) * 0.35) this.rustle(0.08 + r() * 0.08, pan, 0.8);
     }
-    this.next ??= now + 2; if (this.next < now - 2) this.next = now + 0.4;
-    while (this.next < now + (document.hidden ? 4 : 1)) {
-      this.key !== this.want && KEYS[this.want] && (this.S = KEYS[this.want], this.key = this.want);
-      const t0 = this.next, L = this.S.bar, b = this.bar = (this.bar ?? -1) + 1, ch = CHORDS[(b >> 1) % CHORDS.length], h = () => r() * 0.05, busy = this.energy > 0.5, dn = this.dens ?? 0.6, aw = this.away || 0;
-      // 低处两三个琴音托底；玩的人在弹时，伴奏让开
-      if (r() < 0.12 + dn * 1.5) this.inst('harp', this.deg(ch[0]) - 12, { t: t0 + h(), v: 0.16 + 0.14 * Math.min(1, dn * 1.4), pan: -0.15, out: this.music }); if (r() < 1.05 * dn) this.inst('harp', this.deg(ch[1]), { t: t0 + L * 0.25 + h(), v: 0.17, pan: 0.2, out: this.music }); if (r() < 0.85 * dn) this.inst('harp', this.deg(ch[2]), { t: t0 + L * 0.5 + h(), v: 0.15, pan: -0.3, out: this.music });
-      if (!busy && r() < 0.06 + 0.8 * dn) { let i = r() * PHRASES.length | 0; if (i === this.lastPhrase) i = (i + 1) % PHRASES.length; this.lastPhrase = i; const kind = r() < 0.7 ? 'zheng' : 'harp', off = L * (0.12 + r() * 0.3), u = L / 7; for (const [d, q] of PHRASES[i]) this.inst(d <= 6 && kind === 'zheng' && r() < 0.3 ? 'yin' : kind, this.deg(d), { t: t0 + off + q * u + h(), v: 0.15 + r() * 0.1, pan: 0.1 + r() * 0.2, out: this.music, bend: r() < 0.12 ? -1 : 0 }); }
-      /* 水镇里再添一声相和 */ if (!busy && dn > 0.85 && b % 2 && r() < 0.6) this.inst('zheng', this.deg(ch[1] + 5), { t: t0 + L * 0.72 + h(), v: 0.1, pan: 0.35, out: this.music });
-      if (!busy && aw > 0.5 && b % 3 === 1) { /* 空水与雪里：极远的一两声箫 */ let q = L * 0.2, d = 5 + (r() * 3 | 0); for (let i = 0; i < 2; i++) { this.inst('xiao', this.deg(d), { t: t0 + q, v: 0.034, atk: 0.4, dur: 2.6, out: this.music, pan: -0.45 }); d -= 1 + (r() * 2 | 0); q += 2.4; } }
-      if (!busy && aw < 0.5 && b % 6 === 4 && r() < 0.35 + 0.45 * dn) { let q = L * 0.15, d = 5 + (r() * 3 | 0); for (let i = 0; i < 4; i++) { const n = [1.5, 1, 2.2, 1.6][(i + b) % 4]; this.inst('xiao', this.deg(d), { t: t0 + q, v: 0.075, atk: 0.16, dur: n + 0.45, bend: i && r() < 0.35 ? -0.8 : 0, out: this.music, pan: 0.5 }); d += r() < 0.5 ? -1 : r() < 0.6 ? 1 : 2; q += n; } }
-      this.next += L;
-    }
+    if (this.key !== this.want && KEYS[this.want] && !this.qu.q.length) { this.S = KEYS[this.want]; this.key = this.want; } /* 一句弹完才换调 */
+    this.qu.tick(this, now, document.hidden ? 4 : 1, this.dens ?? 0.6, this.energy > 0.5, (this.away || 0) > 0.5);
   }
 }

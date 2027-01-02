@@ -140,7 +140,7 @@ Now and then a lap holds one thing nobody announces. When you want to leave, cho
 | Steer | Hold on the water, or arrow keys / WASD | Hold on the water, use the joystick, or turn on tilt |
 | Look around, zoom | Right-drag, wheel | Two-finger drag, pinch |
 
-Let go and the boat finds its own way down the river. Space stops it. The menu at the upper left starts open; click the little boat to fold it away. 音 (Music) turns the music off and leaves only wind and water.
+Let go and the boat finds its own way down the river. Space stops it. The menu at the upper left starts open; click the little boat to fold it away. 音 (Music) turns the music off and leaves only wind and water. Each stretch of river has its own slow tune, newly written in the manner of the guqin: four phrases to a verse, two verses, then a rest.
 
 Graphics are generated in real time with Three.js and hand-written shaders; models and textures are built in code.
 

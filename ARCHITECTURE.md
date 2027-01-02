@@ -49,3 +49,8 @@ node tests/duel.mjs <旧网页> 1420   # 新旧两版同一处的耗时
 - 标题画面停着的时候，`Stream.warm` 从眼前往下游把各段造一遍，只留缓存；`Engine.prime` 把每种着色程序在看不见的小图上先画一次（编好不等于备好，头一回拿去画时驱动还要停几十到两百多毫秒），并把程序留住，不随景物拆走。
 - 走近才造的（窗影、落花、大雪山、溶洞）排在 `Game.soon` / `Game.early`。以后新加这类东西，也要挂到这里。
 - 用 `node tests/late.mjs <s> <米> <标题停几帧>` 查有没有“用到时才备”的；它每次都绕开显卡的磁盘缓存，等于新玩家头一回打开。长帧是谁造成的用 `tests/longframe.mjs`。
+
+## 背景琴曲
+
+- `audio/qu.js`：`QU` 是各段河的谱，写法见文件开头（音级/拍数/指法），换调不用改谱；`Qu.tick` 一句一句排，一句弹完才换调，玩的人弹琴时让开。
+- 改完用 `QU=mist,lotus node tests/music.mjs 70` 离线录成 `tests/out/mu_*.wav` 来听；`S="900:fair" node tests/music.mjs 24` 量那一处风、水、琴各自多响。
