@@ -1,0 +1,4 @@
+// 启动画面的墨晕，四个时刻，电脑与手机：node tests/inkpic.mjs → tests/out/ik_*.png
+import { chromium } from 'playwright-core'; import fs from 'node:fs';
+const br = await chromium.launch({ channel: 'chrome', headless: true }); fs.writeFileSync('tests/out/_boot.html', fs.readFileSync('index.html', 'utf8').replace(/<script[^]*?<\/script>/g, ''));
+await Promise.all([[700, 560, 2], [390, 780, 3]].map(async ([w, h, d], i) => { const p = await br.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: d }); await p.goto('file://' + process.cwd() + '/tests/out/_boot.html'); for (const [j, t] of [800, 2600, 4200, 7500].entries()) { await p.evaluate(t => document.getAnimations().forEach(a => { a.pause(); a.currentTime = t; }), t); await p.screenshot({ path: `tests/out/ik_${i}${j}.png` }); } })); await br.close();
