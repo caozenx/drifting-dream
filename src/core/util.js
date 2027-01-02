@@ -63,17 +63,16 @@ export class GeoBuilder {
     this.v += P.count; return this;
   }
   /** 按粗细分三档、粗的排前头：倒影影子只画最粗的，远些去掉窗格一类细条，近看才全画 */
-  ranked(cut = [0.26, 0.09]) { const L = [[], [], []]; for (const [a, b, d] of this.part) { const o = L[d >= cut[0] ? 0 : d >= cut[1] ? 1 : 2]; for (let i = a; i < b; i++) o.push(this.idx[i]); } const n = [L[0].length, L[0].length + L[1].length]; this.idx = L[0]; for (const o of [L[1], L[2]]) for (const i of o) this.idx.push(i); const g = this.build(); g.userData.coarse = n; return g; }
-  build() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    g.setAttribute('aFx', new THREE.Float32BufferAttribute(this.f, 4));
-    g.setAttribute('aCenter', new THREE.Float32BufferAttribute(this.k, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    g.setIndex(this.idx); g.computeBoundingSphere(); return g;
+  ranked(cut) { const it = this.rank(cut); let r; while (!(r = it.next()).done); return r.value; }
+  /** 同上，分几步做：大件（寺、塔）一次打包要二三十毫秒，拆到几帧里 */
+  *rank(cut = [0.26, 0.09]) {
+    const L = [[], [], []]; for (const q of this.part) L[q[2] >= cut[0] ? 0 : q[2] >= cut[1] ? 1 : 2].push(q);
+    const out = new Uint32Array(this.idx.length), at = []; let k = 0; for (const o of L) { for (const [a, b] of o) for (let i = a; i < b; i++) out[k++] = this.idx[i]; at.push(k); }
+    yield; const g = new THREE.BufferGeometry(); for (const a of this.attrs()) { g.setAttribute(...a); yield; }
+    g.setIndex(new THREE.BufferAttribute(out, 1)); g.computeBoundingSphere(); g.userData.coarse = at.slice(0, 2); return g;
   }
+  *attrs() { for (const [n, a, k] of [['position', this.p, 3], ['normal', this.n, 3], ['color', this.c, 3], ['aFx', this.f, 4], ['aCenter', this.k, 3], ['uv', this.uv, 2]]) yield [n, new THREE.Float32BufferAttribute(a, k)]; }
+  build() { const g = new THREE.BufferGeometry(); for (const a of this.attrs()) g.setAttribute(...a); g.setIndex(this.idx); g.computeBoundingSphere(); return g; }
 }
 
 /** 常用基元缓存 */
