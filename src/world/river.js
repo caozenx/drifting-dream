@@ -58,6 +58,9 @@ const H1 = (x, z, s, nz = z) => { // 单点高度（nz 是噪声用的 z，老�
 const SEAM = 60;
 /* 雪岭古寺的台地：山坡在这里自己平出一块 */
 export const TEMPLE = { s: 1908, off: 46, h: 10.5 };
+/** 木塔的塔基：山脚下整出一块圆平地 */
+const MUTA = { s: 1664, off: 31, h: 3.6 };
+const plot = (h, x, z0, s) => { const e = s - MUTA.s; if (e > 42 || e < -42) return h; const d = Math.hypot(e, x - cx(-MUTA.s) - hw(-MUTA.s) - MUTA.off); return d > 42 ? h : lerp(h, MUTA.h, smooth(42, 15, d)); };
 const terrace = (h, x, z0, s) => { const e = Math.abs(s - TEMPLE.s) - 19; if (e > 16) return h; const d = Math.abs(x - cx(z0) - hw(z0) - TEMPLE.off - 1) - 20; if (d > 15) return h; const k = smooth(15, 0, Math.hypot(Math.max(0, e), Math.max(0, d))); return lerp(h, TEMPLE.h, k); };
 /* 枫山尽头的瀑布：岸边让出一汪潭，潭后陡然立起一面石壁 */
 export const FALL = { s: 1710, sd: -1, d: 11, h: 15, turn: 0.38 /* 石壁略朝上游，船没到就望得见 */ };
@@ -106,7 +109,7 @@ const mound = (h, x, z0, s) => { if (s < GROT.box[1] || s > GROT.box[3]) return 
 /** 船能走的水深：山腹里的水道也算 */
 export const height = (x, z) => { const s = sOf(z), t = GROT.find(x, s); if (t && t.u > -9 && t.u < GROT.len + 9) { if (t.u > 0.5 && t.u < GROT.len - 0.5) { if (Math.abs(t.lat) < GROT.wide(t.u) + 4) return GROT.floor(t.u, t.lat, x, s); } else if (Math.abs(t.lat) < 5) return Math.min(land(x, z), lerp(-2.2, 1, smooth(3.6, 5, Math.abs(t.lat)))); } return land(x, z); };
 /** 河岸本来的高低：造岸景时只认它 */
-export const land = (x, z) => { const s = sOf(z), z0 = -s, nz = s > SAND.s0 && s < SAND.s1 ? -SAND.s0 - 170 * Math.sin((s - SAND.s0) / SAND.D * Math.PI) : -old(s); /* 噪声在接口处也对得上 */ if (s < L - SEAM) return weir(cliffs(mound(gorge(gorge(terrace(H1(x, z0, s, nz), x, z0, s), x, z0, s, FALL), x, z0, s, OUT), x, z0, s), x, z0, s), x, z0, s); const k = smooth(L - SEAM, L, s); return lerp(H1(x, z0, s, nz), H1(x, z0 + L, s, nz + L0), k); };
+export const land = (x, z) => { const s = sOf(z), z0 = -s, nz = s > SAND.s0 && s < SAND.s1 ? -SAND.s0 - 170 * Math.sin((s - SAND.s0) / SAND.D * Math.PI) : -old(s); /* 噪声在接口处也对得上 */ if (s < L - SEAM) return weir(cliffs(mound(gorge(gorge(plot(terrace(H1(x, z0, s, nz), x, z0, s), x, z0, s), x, z0, s, FALL), x, z0, s, OUT), x, z0, s), x, z0, s), x, z0, s); const k = smooth(L - SEAM, L, s); return lerp(H1(x, z0, s, nz), H1(x, z0 + L, s, nz + L0), k); };
 export const normal = (x, z, e = 1) => V3(height(x - e, z) - height(x + e, z), 2 * e, height(x, z - e) - height(x, z + e)).normalize();
 export const terrain = { o: { cx, hw }, height, normal };
 export { noise2 };

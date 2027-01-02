@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { GeoBuilder, prim, mat, stick, V3, C, TAU, rng, smooth } from '../core/util.js';
 import { solidMaterial, G, COMMON } from '../core/glsl.js';
-import { Z0, WOODS, box, sub, post, facade, hip, gable, bench, fringe, lantern, dougong } from './timber.js';
+import { Z0, WOODS, box, sub, post, facade, hip, gable, bench, fringe, lantern } from './timber.js';
+import { dougong } from './bracket.js';
 
 const tile = '#2e343e', wall = '#cfc8b8', stone = '#6a6c70';
 

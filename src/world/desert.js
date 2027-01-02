@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { GeoBuilder, V3, C, TAU, mat, prim, stick, rng, noise2, fbm, clamp, lerp, smooth } from '../core/util.js';
 import { G, COMMON, solidMaterial } from '../core/glsl.js';
-import { Z0, sub, box, post, facade, rail, hip, dougong, lantern, GR } from './timber.js';
+import { Z0, sub, box, post, facade, rail, hip, lantern, GR } from './timber.js';
+import { dougong } from './bracket.js';
 import { pavilion } from './buildings.js';
 import { CELL, SAND, MOON, sand, cx, hw, land as height } from './river.js';
 import { tex } from './textures.js';

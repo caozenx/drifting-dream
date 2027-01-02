@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { GeoBuilder, prim, mat, stick, V3, C, TAU, rng } from '../core/util.js';
 import { solidMaterial } from '../core/glsl.js';
-import { Z0, TOP, GR, WOODS, box, sub, post, hip, gable, rail, lattice, dougong } from './timber.js';
+import { Z0, TOP, GR, WOODS, box, sub, post, hip, gable, rail, lattice } from './timber.js';
 import { hall, roof } from './buildings.js';
-import { puzuo, flat, renzi } from './bracket.js';
+import { puzuo, flat, renzi, dougong } from './bracket.js';
 
 /**
  * 山里的寺与观。
@@ -43,7 +43,7 @@ function wudian(b, { w, d, y, h, rd, curl = 0.5, big = 1, pitch = 0.42 }) { hip(
 /** 石台与正面的踏道 */
 function plinth(b, w, d, y, h, sw) { box(b, 0, y + h / 2 - 1, 0, w, h + 2, d, STN, { stroke: 0.9, snow: 1 }); box(b, 0, y + h - 0.06, 0, w + 0.24, 0.16, d + 0.24, STN2, { stroke: 0.6, snow: 1 }); if (sw) steps(b, 0, d / 2 + h * 1.7, y, d / 2, y + h, sw); }
 /** 石阶：从 (z0,y0) 上到 (z1,y1)，两侧垂带 */
-function steps(b, x, z0, y0, z1, y1, w) { const n = Math.max(2, Math.round((y1 - y0) / 0.19)), dz = (z1 - z0) / n, dy = (y1 - y0) / n; for (let i = 0; i < n; i++) box(b, x, y0 + (i + 1) * dy / 1 - 0.5 - dy * 0.1, z0 + (i + 0.5) * dz, w, 1, Math.abs(dz) + 0.05, C(STN2).multiplyScalar(0.92 + ((i * 7) % 5) * 0.035), { stroke: 0.7, snow: 0.9 }); const L = Math.hypot(z1 - z0, y1 - y0), a = Math.atan2(y1 - y0, z0 - z1); for (const e of [-1, 1]) box(b, x + e * (w / 2 + 0.2), (y0 + y1) / 2 - 0.1, (z0 + z1) / 2, 0.4, 0.5, L + 0.2, STN, { stroke: 0.7, snow: 1 }, a); }
+function steps(b, x, z0, y0, z1, y1, w, k = 1) { const n = Math.max(2, Math.round((y1 - y0) * k / 0.19)), dz = (z1 - z0) / n, dy = (y1 - y0) / n; for (let i = 0; i < n; i++) box(b, x, y0 + (i + 1) * dy / 1 - 0.5 - dy * 0.1, z0 + (i + 0.5) * dz, w, 1, Math.abs(dz) + 0.05, C(STN2).multiplyScalar(0.92 + ((i * 7) % 5) * 0.035), { stroke: 0.7, snow: 0.9 }); const L = Math.hypot(z1 - z0, y1 - y0), a = Math.atan2(y1 - y0, z0 - z1); for (const e of [-1, 1]) box(b, x + e * (w / 2 + 0.2), (y0 + y1) / 2 - 0.1, (z0 + z1) / 2, 0.4, 0.5, L + 0.2, STN, { stroke: 0.7, snow: 1 }, a); }
 
 /** 条石护壁：沿台边一层层砌，长短错缝，深浅不一 */
 function ashlar(b, x0, z0, x1, z1, top, h, seed = 3) { const L = Math.hypot(x1 - x0, z1 - z0), q = sub(b, (x0 + x1) / 2, 0, (z0 + z1) / 2, Math.atan2(-(z1 - z0), x1 - x0)), k = rng(seed), H = 0.62; for (let v = 0; v * H < h; v++) for (let u = -L / 2 - (v % 2) * 0.5; u < L / 2;) { const l = k.range(1.1, 2.1), a = Math.max(-L / 2, u), e = Math.min(L / 2, u + l); u += l; if (e - a < 0.25) continue; box(q, (a + e) / 2, top - (v + 0.5) * H, 0.02, e - a - 0.05, H - 0.045, 0.12 + 0.05 * k(), C('#a19d93').multiplyScalar(k.range(0.8, 1.12)), { stroke: 0.9, snow: 0.5 }); } }
@@ -58,14 +58,16 @@ function* tang(b, { w, d, H = 3.6, bays = 5, side = 3, y = 0, base = 1, r, glow 
 /**
  * 八角木塔，照应县佛宫寺释迦塔：石台两层；底层外头一圈回廊，重檐；往上每层先出一圈平坐，再立柱起楼，一层比一层收一点；
  * 斗拱一朵挨着一朵，木色不上漆。每层楼板到檐枋 2.7 米，人站得直。w 为底层两对边的距离。
+ * k 是整座放大几倍；栏杆和台阶总照人的尺寸做，不跟着大。
  */
-export function* muta(b, { n = 5, w = 7.2, H = 2.7, y = 0, r, glow = 1, sw = 2.4, deep = 3 }) {
+export function* muta(b, { n = 5, w = 7.2, H = 2.7, y = 0, r, glow = 1, sw = 2.4, deep = 3, k = 1 }) {
+  if (k !== 1) b = sub(b, 0, 0, 0, 0, k); const RH = k > 1 ? 1.05 / k : 0.82;
   const K8 = Math.cos(Math.PI / 8), T8 = Math.tan(Math.PI / 8), BD = '#8d6b4c', RW = '#a2674c', W = { col: TIM, beam: TIM2, lat: TIM }, oct = (R, h, yc, c, o = GR) => b.add(prim.cyl(8), mat(0, yc, 0, 0, Math.PI / 8, 0, R / K8, h, R / K8), C(c), o);
   const face = (q, R) => { const a = q * Math.PI / 4; return sub(b, Math.sin(a) * R, 0, Math.cos(a) * R, a); }, corner = (q, R) => { const a = (q + 0.5) * Math.PI / 4; return sub(b, Math.sin(a) * R / K8, 0, Math.cos(a) * R / K8, a); };
   const eave = (R, yy, h, far, top) => { hip(b, { w: R * 2, d: R * 2, n: 8, h, y: yy, curl: 0.3, c: TILE, pitch: 0.44, tip: false, wood: TIM, lite: far }); oct(R * 0.74, 0.06, yy + 0.05, '#5f4633', Z0); for (let q = 0; q < 8; q++) duo(corner(q, R * 0.985), yy + 0.24); };
-  const B0 = w / 2 + 3.5; oct(B0 + 0.9, deep + 0.55, y + 0.55 - (deep + 0.55) / 2, STN, { stroke: 0.9, snow: 1 }); oct(B0 + 1.0, 0.14, y + 0.52, STN2, { stroke: 0.6, snow: 1 }); oct(B0 - 0.5, 0.6, y + 0.82, STN, { stroke: 0.9, snow: 1 }); oct(B0 - 0.42, 0.14, y + 1.08, STN2, { stroke: 0.6, snow: 1 }); steps(b, 0, B0 + 2.1, y, B0 - 0.6, y + 1.12, sw); y += 1.14;
+  const B0 = w / 2 + 3.5; oct(B0 + 0.9, deep + 0.55, y + 0.55 - (deep + 0.55) / 2, STN, { stroke: 0.9, snow: 1 }); oct(B0 + 1.0, 0.14, y + 0.52, STN2, { stroke: 0.6, snow: 1 }); oct(B0 - 0.5, 0.6, y + 0.82, STN, { stroke: 0.9, snow: 1 }); oct(B0 - 0.42, 0.14, y + 1.08, STN2, { stroke: 0.6, snow: 1 }); steps(b, 0, B0 + 2.1, y, B0 - 0.6, y + 1.12, sw, k); y += 1.14;
   for (let i = 0; i < n; i++) { yield; const top = i === n - 1, D = w * (1 - i * 0.07), R = D / 2, s = 0.6 - i * 0.02, far = i > 2; let h = H;
-    if (i) { /* 平坐：短短一圈斗拱托着外挑的楼板，四周勾栏 */ const A = R + 0.95; oct(R + 0.04, 0.8, y + 0.36, TIM); for (let q = 0; q < 8; q++) { flat(corner(q, R), 0, y, 0, 0.8, Math.PI / 8); flat(face(q, R), 0, y, 0, 0.8); rail(face(q, A - 0.08), -(A - 0.08) * T8, (A - 0.08) * T8, y + 0.78, 0, W, 0.82, 1); } oct(A, 0.13, y + 0.72, TIM2, TOP); y += 0.79; yield; }
+    if (i) { /* 平坐：短短一圈斗拱托着外挑的楼板，四周勾栏 */ const A = R + 0.95; oct(R + 0.04, 0.8, y + 0.36, TIM); for (let q = 0; q < 8; q++) { flat(corner(q, R), 0, y, 0, 0.8, Math.PI / 8); flat(face(q, R), 0, y, 0, 0.8); rail(face(q, A - 0.08), -(A - 0.08) * T8, (A - 0.08) * T8, y + 0.78, 0, W, RH, 1); } oct(A, 0.13, y + 0.72, TIM2, TOP); y += 0.79; yield; }
     for (let q = 0; q < 8; q++) { const F = face(q, R); front(F, { w: D * T8, kinds: q % 2 ? ['win'] : ['win', 'door', 'win'], H: h, y, cr: 0.13, s: i ? s : 0.3, glow, r, lite: true, ends: false, open: !i && !q, eb: 1.14, pla: i ? BD : RW }); post(corner(q, R), 0, y, 0.02, h, 0.19, RED); if (q % 4 === 3) yield; }
     if (!i) { /* 回廊与下层檐，上面再露一截墙，托起第二重檐 */ const G = R + 1.75; for (let q = 0; q < 8; q++) { const c = corner(q, G), F = face(q, G), L = 2 * G * T8; post(c, 0, y, 0, 2.75, 0.17, RED); puzuo(c, 0, y + 2.75, 0, 0.34, true, Math.PI / 8); for (const u of [-1 / 6, 1 / 6]) { post(F, u * L, y, 0, 2.75, 0.13, RED); puzuo(F, u * L, y + 2.75, 0, 0.32, true); } box(F, 0, y + 2.64, 0, L, 0.22, 0.16, TIM2, Z0); box(F, 0, y + 2.3, 0, L, 0.1, 0.1, TIM2, Z0); } eave(G + 1.15, y + 3.12, 3.1, false); oct(R + 0.02, 1.9, y + 3.6, RW, { stroke: 0.5, snow: 0 }); h = 4.55; }
     yield; const yb = y + h; for (let q = 0; q < 8; q++) { const c = corner(q, R), F = face(q, R); puzuo(c, 0, yb, 0, s, true, Math.PI / 8); if (!i || q % 2) puzuo(F, 0, yb, 0, s, true); if (!i) { box(F, 0, yb - 0.12, 0.05, D * T8, 0.22, 0.2, TIM2, Z0); post(c, 0, yb - 0.9, 0.02, 0.9, 0.19, RED, { base: false }); box(F, 0, yb + 1.27 * s, 1.38 * s, D * T8 + 1.14 * s, 0.15 * s, 0.17 * s, TIM, Z0); box(F, 0, yb + 0.9 * s, 0.69 * s, D * T8 + 0.57 * s, 0.13 * s, 0.13 * s, TIM, Z0); for (const v of [0.72, 1.02]) box(F, 0, yb + v * s, 0, D * T8, 0.13 * s, 0.15 * s, TIM2, Z0); } } if (!i) oct(R - 0.02, 1.4 * s, yb + 0.66 * s, BD, Z0);

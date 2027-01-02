@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { prim, mat, stick, V3, C, TAU } from '../core/util.js';
+import { dougong } from './bracket.js';
 
 /**
  * 木作：柱、枋、斗拱、隔扇、栏杆、飞檐。各处的亭台楼寺都从这里取料。
@@ -23,11 +24,6 @@ export const bed = (x, y, z) => { const q = Math.abs(Math.sin(x * 12.9 + y * 7.3
 
 /** 圆柱落在石础上，略有收分 */
 export const post = (b, x, y, z, h, r, c, o = {}) => { b.add(prim.taper(9, 0.88), mat(x, y + h / 2, z, 0, 0, 0, r, h, r), cc(c), { ...GR, shade: v => 0.82 + 0.2 * Math.min(1, Math.max(0, (v.y - y) / 1.2)), ...o }); if (o.base !== false) { b.add(prim.cyl(9), mat(x, y + 0.07, z, 0, 0, 0, r * 1.55, 0.14, r * 1.55), C('#8c897f'), { stroke: 0.6, snow: 1 }); } };
-
-/** 一攒斗拱：坐斗、十字拱、散斗、出挑。朝 +z 挑出 */
-export function dougong(b, x, y, z, s = 1, c = '#7a5236', full = true) { const k = cc(c), k2 = k.clone().multiplyScalar(0.82), q = (ox, oy, oz, w, h, d, cl = k) => box(b, x + ox * s, y + oy * s, z + oz * s, w * s, h * s, d * s, cl, Z0);
-  q(0, 0.06, 0, 0.24, 0.12, 0.24, k2); q(0, 0.165, 0, 0.66, 0.1, 0.1); q(0, 0.165, 0.2, 0.1, 0.1, 0.6); for (const e of [-1, 1]) q(e * 0.28, 0.25, 0, 0.13, 0.08, 0.14, k2); q(0, 0.25, 0.42, 0.14, 0.08, 0.13, k2);
-  if (full) { q(0, 0.335, 0.42, 0.72, 0.09, 0.09); q(0, 0.335, 0, 0.92, 0.09, 0.09); q(0, 0.335, 0.4, 0.09, 0.09, 0.66); for (const e of [-1, 0, 1]) q(e * 0.31, 0.415, 0.42, 0.12, 0.07, 0.13, k2); } }
 
 /** 花格：0 方格 1 步步锦 2 菱花 3 直棂 4 灯笼框 */
 export function lattice(b, x, y, z, w, h, c, k = 0) { const t = 0.026, p = (u, v, ww, hh, rz = 0) => box(b, x + u, y + v, z, ww, hh, 0.026, c, Z0, 0, 0, rz);

@@ -1,12 +1,11 @@
 import * as THREE from 'three';
-import { mat, C } from '../core/util.js';
-import { Z0, box } from './timber.js';
+import { mat, prim, C } from '../core/util.js';
 
 /**
  * 唐式铺作，照佛光寺东大殿与应县木塔。尺寸以一朵的大小 s 为单位，朝 +z 挑出，高约 1.25。
  * 斗：上半直、下半收腰；拱：拱头从下面卷杀成弧；昂：斜着压出来，昂嘴劈成一道薄刃。
  */
-const DOU = '#7f5a3e', ARM = '#9a7049', T = 0.14, H = 0.155;
+const Z0 = { snow: 0, stroke: 0 }, DOU = '#7f5a3e', ARM = '#9a7049', T = 0.14, H = 0.155;
 /** 把一个凸的侧面轮廓（x,y 逆时针）拉出厚度；朝上的面在檐下看不见，不做；贴着墙的连背面也省了 */
 function slab(P, one = false) {
   const p = [], n = [], tri = (a, b, c, N) => { for (const q of [a, b, c]) { p.push(...q); n.push(...N); } };
@@ -31,14 +30,14 @@ const dou = lite => keep(`d${lite}`, () => {
 
 /** 越往里越暗，一层层才分得开 */
 const tone = (c, z) => C(c).multiplyScalar(0.74 + 0.24 * Math.min(1, Math.max(0, z / 1.2)));
-function kit(b, x, y, z, s, lite) {
+function kit(b, x, y, z, s, lite, { dc = DOU, ac = ARM, one = true, tone: tn = tone } = {}) {
   const at = (ox, oy, oz, ry, sx, sy, sz) => mat(x + ox * s, y + oy * s, z + oz * s, 0, ry, 0, sx * s, sy * s, sz * s);
   return {
-    dou: (ox, oy, oz, w = 0.18, h = 0.105, ry = 0) => b.add(dou(lite), at(ox, oy, oz, ry, w, h, w), tone(DOU, oz), Z0),
+    dou: (ox, oy, oz, w = 0.18, h = 0.105, ry = 0) => b.add(dou(lite), at(ox, oy, oz, ry, w, h, w), tn(dc, oz), Z0),
     /** 横拱：β 是转角折过去的角度；方角上两根拱十字相交，八角上各伸半截 */
-    cross(L, oy, oz, B, ends = true) { const c = tone(ARM, oz), dirs = B ? B > 0.6 ? [B, -B] : [B, Math.PI - B] : [0], half = B > 0 && B < 0.6; for (const a of dirs) { b.add(arm(L, half, lite, !B && !oz), at(0, oy, oz, a, 1, 1, T), c, Z0); if (ends) for (const e of half ? [1] : [-1, 1]) { const d = e * (L - 0.08); this.dou(d * Math.cos(a), oy + H - 0.015, oz - d * Math.sin(a), 0.16, 0.095, a); } } },
+    cross(L, oy, oz, B, ends = true) { const c = tn(ac, oz), dirs = B ? B > 0.6 ? [B, -B] : [B, Math.PI - B] : [0], half = B > 0 && B < 0.6; for (const a of dirs) { b.add(arm(L, half, lite, one && !B && !oz), at(0, oy, oz, a, 1, 1, T), c, Z0); if (ends) for (const e of half ? [1] : [-1, 1]) { const d = e * (L - 0.08); this.dou(d * Math.cos(a), oy + H - 0.015, oz - d * Math.sin(a), 0.16, 0.095, a); } } },
     /** 出跳的华拱，从墙心往外 */
-    out: (L, oy, k = 1, ry = 0) => b.add(arm(L, true, lite), at(0, oy, 0, ry - Math.PI / 2, k, 1, T), tone(ARM, L * 0.8), Z0),
+    out: (L, oy, k = 1, ry = 0) => b.add(arm(L, true, lite), at(0, oy, 0, ry - Math.PI / 2, k, 1, T), tn(ac, L * 0.8), Z0),
     ang: (y0, z1, k = 1, ry = 0) => b.add(ang(y0, z1), at(0, 0, 0, ry - Math.PI / 2, k, 1, T * 0.95), tone(ARM, z1), Z0),
   };
 }
@@ -58,5 +57,12 @@ export function flat(b, x, y, z, s, bend = 0) {
 /** 补间：一朵人字拱，两脚舒展着撇开，顶上一只斗 */
 export function renzi(b, x, y, z, s) {
   const g = keep('ren', () => { const f = t => [0.05 + 0.55 * t, 0.47 * Math.pow(1 - t, 1.7)], N = 5, g = [], up = [0.13, 0.11, 0.1, 0.1, 0.085, 0.03], p = [], n = []; for (let i = 0; i < N; i++) { const a = f(i / N), c = f((i + 1) / N), t = slab([a, c, [c[0] + 0.035, c[1] + up[i + 1]], [a[0] + (i ? 0.035 : 0), a[1] + up[i]]]); g.push(t); } for (const t of g) { p.push(...t.attributes.position.array); n.push(...t.attributes.normal.array); } const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); return G; });
-  const c = tone(ARM, 0.5); for (const a of [0, Math.PI]) b.add(g, mat(x, y + 0.01, z, 0, a, 0, s, s, 0.13 * s), c, Z0); box(b, x, y + 0.53 * s, z, 0.12 * s, 0.12 * s, 0.12 * s, c, Z0); b.add(dou(false), mat(x, y + 0.56 * s, z, 0, 0, 0, 0.25 * s, 0.13 * s, 0.25 * s), tone(DOU, 0.4), Z0);
+  const c = tone(ARM, 0.5); for (const a of [0, Math.PI]) b.add(g, mat(x, y + 0.01, z, 0, a, 0, s, s, 0.13 * s), c, Z0); b.add(prim.box(), mat(x, y + 0.53 * s, z, 0, 0, 0, 0.12 * s, 0.12 * s, 0.12 * s), c, Z0); b.add(dou(false), mat(x, y + 0.56 * s, z, 0, 0, 0, 0.25 * s, 0.13 * s, 0.25 * s), tone(DOU, 0.4), Z0);
+}
+/** 民居、亭榭、道观用的小斗拱：一斗三升，full 再出一跳托住檐枋。朝 +z，高 0.45（不 full 是 0.28） */
+const soft = (c, z) => c.clone().multiplyScalar(0.88 + 0.16 * Math.min(1, z));
+export function dougong(b, x, y, z, s = 1, c = '#7a5236', full = true) {
+  const ac = c.isColor ? c : C(c), q = kit(b, x, y, z, s * 0.68, true, { ac, dc: ac.clone().multiplyScalar(0.8), one: false, tone: soft });
+  q.dou(0, 0, 0, 0.36, 0.2); q.cross(0.47, 0.15, 0, 0, true); q.out(0.72, 0.15); q.dou(0, 0.29, 0.62, 0.19, 0.12);
+  if (full) { q.cross(0.66, 0.395, 0, 0, false); q.out(1.05, 0.395); q.cross(0.53, 0.395, 0.62, 0, true); q.dou(0, 0.535, 0.62, 0.18, 0.125); }
 }

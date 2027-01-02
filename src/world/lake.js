@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { GeoBuilder, C, TAU, mat, prim, rng, smooth, clamp } from '../core/util.js';
 import { G, solidMaterial } from '../core/glsl.js';
 import { CELL, cx, way, height } from './river.js';
-import { Z0, GR, WOODS, box, sub, post, hip, rail, bench, fringe, lantern, dougong } from './timber.js';
+import { Z0, GR, WOODS, box, sub, post, hip, rail, bench, fringe, lantern } from './timber.js';
+import { dougong } from './bracket.js';
 import { lotusPads, lotusFlowers } from './flora.js';
 
 /**
