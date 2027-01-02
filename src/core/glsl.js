@@ -375,7 +375,7 @@ uniform vec4 uMan,uMan2,uMan3;
 void rt2(inout vec2 v,float a){ float c=cos(a),s=sin(a); v=vec2(c*v.x-s*v.y,s*v.x+c*v.y); }
 void manBend(inout vec3 p,inout vec3 n){
   float sh=uMan2.w, hp=uMan3.z, sd=p.x<0.?-1.:1., st=step(.7,hp), y0=p.y, ax=abs(p.x);
-  if(sh>.7&&uMan3.x<9.){ float m=smoothstep(mix(.185,.145,smoothstep(sh-.16,sh,y0)),mix(.215,.175,smoothstep(sh-.16,sh,y0)),ax)*smoothstep(sh-.50,sh-.47,y0)*smoothstep(sh+.10,sh+.03,y0)*(1.-(1.-st)*smoothstep(.29,.25,ax)*smoothstep(.68,.62,y0));
+  if(sh>.55&&uMan3.x<9.){ float m=smoothstep(mix(.185,.145,smoothstep(sh-.16,sh,y0)),mix(.215,.175,smoothstep(sh-.16,sh,y0)),ax)*smoothstep(sh-.50,sh-.47,y0)*smoothstep(sh+.10,sh+.03,y0)*(1.-(1.-st)*smoothstep(.29,.25,ax)*smoothstep(sh-.18,sh-.24,y0));
     if(m>.001){ float e=(sd>0.?uMan3.x:uMan3.y)*m*smoothstep(sh-.15,sh-.25,y0), a=(sd>0.?uMan2.x:uMan2.y)*m; p.x-=sd*m*.2*clamp(e-.3,0.,1.1)*smoothstep(sh-.12,sh-.42,y0); vec3 o=vec3(0.,sh-.2,.03), v=p-o; rt2(v.yz,e); rt2(n.yz,e); p=o+v; o=vec3(0.,sh+.02,0.); v=p-o; rt2(v.yz,a); rt2(n.yz,a); p=o+v; } }
   if(st>.5&&uMan.y>.001&&y0<hp){ float q=clamp(p.x/.09,-1.,1.), k=1.-y0/hp; p.z-=q*sin(uMan.x)*uMan.y*.34*k; p.y+=max(q*cos(uMan.x),0.)*uMan.y*.085*smoothstep(.22,.05,y0); }
   float up=smoothstep(hp-.06,hp+.16,y0);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { C, V3, TAU, GeoBuilder, prim, mat, stick, clamp, damp, lerp, smooth } from '../core/util.js';
 import { G, solidMaterial, variant } from '../core/glsl.js';
-import { person, personBy, pandaBy } from './critters.js';
+import { person, personBy, pandaBy, HIP } from './critters.js';
 
 /**
  * 沿河的人，各有各的事，也各有各的时辰。
@@ -27,6 +27,8 @@ const KIT = {
   book: () => once('book', b => { for (const q of [-1, 1]) b.add(prim.box(), mat(q * 0.075, 0, 0, 0, 0, q * 0.25, 0.15, 0.012, 0.21), C('#efe6cc'), plain); b.add(prim.box(), mat(0, -0.012, 0, 0, 0, 0, 0.05, 0.012, 0.215), C('#3c5470'), plain); }),
   clap: () => once('clap', b => { b.add(prim.cyl(8), mat(0, 0.02, -0.05, 1.57, 0, 0, 0.045, 0.2, 0.045), C('#b08a44'), O); }),
   oar: () => once('foar', b => { stick(b, V3(0, 0.35, 0), V3(0, -1.5, 0), 0.022, 0.028, C('#8a6a40'), { n: 5, ...O }); b.add(prim.box(), mat(0, -1.75, 0, 0, 0, 0, 0.13, 0.6, 0.03), C('#8a6a40'), O); }),
+  /* 洗衣的木盆，盆沿搭着一件 */ basin: () => once('basin', b => { b.add(prim.taper(14, 1.18), mat(0, 0.09, -0.6, 0, 0, 0, 0.2, 0.18, 0.2), C('#8a6238'), { stroke: 0.8, snow: 0 }); b.add(prim.cyl(14), mat(0, 0.15, -0.6, 0, 0, 0, 0.205, 0.01, 0.205), C('#9fb8c0'), plain); b.add(prim.sphere(9, 6), mat(0.04, 0.165, -0.58, 0, 0.5, 0, 0.12, 0.035, 0.09), C('#e4dcc8'), plain); b.add(prim.sphere(8, 5), mat(-0.17, 0.17, -0.66, 0, 0.4, 0.5, 0.09, 0.03, 0.08), C('#b8c8d0'), plain); }),
+  /* 船上一块横板 */ plank: () => once('plank', b => { b.add(prim.box(), mat(0, 0.35, 0.02, 0, 0, 0, 0.84, 0.05, 0.3), C('#7a5638'), O); for (const s of [-1, 1]) b.add(prim.box(), mat(s * 0.3, 0.17, 0.02, 0, 0, 0, 0.05, 0.34, 0.24), C('#5e422c'), O); }),
   seed: () => once('pod', b => { stick(b, V3(0, -0.3, 0), V3(0, 0.1, 0), 0.01, 0.01, C('#5c7c3c'), { n: 4, ...plain }); b.add(prim.cone(10), mat(0, 0.16, 0, 0, 0, 0, 0.075, 0.13, 0.075), C('#e88aa4'), plain); }),
 };
 const SHADES = ['#c85a34', '#e8c078', '#3c6a7c', '#e8a0a0', '#b8c0a0'], CLOAKS = ['#8a3a30', '#3c4c68', '#6c5a3c', '#5c4664'];
@@ -36,8 +38,8 @@ let MB, MI; const mats = () => { MB ??= variant(variant(variant(solidMaterial(),
 /** 一个人。o：robe sash hat old tall pose；wet：umb cape home roof；dark：lamp home stay；act 见下 */
 export class Folk {
   constructor(parent, o) {
-    mats(); this.o = o; const kid = o.tall < 0.8; this.pose = o.pose === 'sit' || o.pose === 'squat' ? o.pose : 'stand'; this.hp = this.pose === 'sit' ? 0.5 : this.pose === 'squat' ? 0.3 : 0.88; this.set = !!o.hold || this.pose === 'squat'; /* 手里的活是连着身架一起做的，胳膊不另动 */ this.sh = this.hp + 0.36; this.seed = o.seed ?? 0;
-    this.m = new THREE.Mesh(person({ robe: o.robe, sash: o.sash, under: o.under, hat: o.hat === 'straw' || o.hat === 'red' ? 'none' : o.hat, old: o.old, tall: kid ? 0.7 : 1, pose: this.pose, hold: o.hold || (this.pose === 'squat' ? undefined : 'free') }), MB); this.m.scale.setScalar(kid ? 0.74 : 1.04); this.m.rotation.order = 'YXZ'; parent.add(this.m);
+    mats(); this.o = o; const kid = o.tall < 0.8; this.pose = HIP[o.pose] ? o.pose : 'stand'; this.hp = HIP[this.pose] ?? 0.88; this.low = this.pose === 'squat' || this.pose === 'lotus' || this.pose === 'kneel'; this.set = !!o.hold || this.low; /* 手里的活是连着身架一起做的，胳膊不另动 */ this.sh = this.hp + 0.36; this.seed = o.seed ?? 0;
+    this.m = new THREE.Mesh(person({ robe: o.robe, sash: o.sash, under: o.under, hat: o.hat === 'straw' || o.hat === 'red' ? 'none' : o.hat, old: o.old, tall: kid ? 0.7 : 1, pose: this.pose, hold: o.hold || (this.low ? undefined : 'free') }), MB); this.m.scale.setScalar(kid ? 0.74 : 1.04); this.m.rotation.order = 'YXZ'; parent.add(this.m);
     this.top = new THREE.Group(); this.top.position.y = this.hp; this.m.add(this.top); this.nk = new THREE.Group(); this.nk.position.set(0, this.sh - this.hp, this.pose === 'squat' ? -0.24 : 0); this.top.add(this.nk);
     this.R = new THREE.Group(); this.L = new THREE.Group(); this.m.add(this.R, this.L); this.it = {}; this.ph = this.seed * 2.39; this.w = this.ph; this.stride = 0; this.bow = 0; this.look = 0; this.ar = this.al = 0; this.er = this.el = 0.12; this.side = 0; this.fade = 1; this.shown = null; this.k = { umb: 0, cape: 0, cloak: 0, lamp: 0 };
     if (o.hat === 'straw') this.put('hat0', KIT.hat(), this.nk); if (o.hat === 'red') this.put('hat0', KIT.hood('#b83a2c'), this.nk); if (o.bits) for (const [k, at] of o.bits) this.put(k, KIT[k](), this[at]);
@@ -52,7 +54,7 @@ export class Folk {
   hand(s, out) {
     if (this.set) return out.position.set(s * 0.2, this.sh - 0.42, 0);
     const a = s > 0 ? this.ar : this.al, e = s > 0 ? this.er : this.el, rot = (y, z, q) => { const c = Math.cos(q), n = Math.sin(q); return [c * y + n * z, -n * y + c * z]; };
-    let [y, z] = rot(-0.22, -0.06, -e); y += -0.22; z += 0.03; [y, z] = rot(y, z, -a); y += this.sh + 0.02 - this.hp; [y, z] = rot(y, z, this.bow); return out.position.set(s * ((this.pose === 'sit' ? 0.34 : 0.27) - 0.2 * clamp(e - 0.3, 0, 1.1)), this.hp + y, z);
+    let [y, z] = rot(-0.22, -0.06, -e); y += -0.22; z += 0.03; [y, z] = rot(y, z, -a); y += this.sh + 0.02 - this.hp; [y, z] = rot(y, z, this.bow); return out.position.set(s * ((this.pose === 'sit' || this.pose === 'kneel' ? 0.34 : 0.27) - 0.2 * clamp(e - 0.3, 0, 1.1)), this.hp + y, z);
   }
   /** 穿戴随天气时辰换；near 为假（远处、身后）时直接换好 */
   dress(dt, near) {
@@ -73,7 +75,7 @@ export class Folk {
     if (this.shown !== due && near && !o.still) this.shown = due; this.gone = clamp(this.gone + (this.shown ? -dt : dt) / 7); /* 走开、回来各七秒 */
     this.fade = smooth(1, 0.55, this.gone); this.m.visible = this.gone < 0.995; if (!this.m.visible) { this.lit = 0; return false; }
     const cl = this.dress(dt, near), m = this.m, moving = this.gone > 0 && this.gone < 1; let yaw = base.yaw, x = base.x, y = base.y, z = base.z, st = base.v ? 1 : 0, bow = 0, look = 0.35 * Math.sin(t * 0.23 + this.ph) * Math.sin(t * 0.11 + this.ph * 2), ar = 0.05 * Math.sin(t * 0.7 + this.ph), al = -ar, er = 0.14, el = 0.14, side = 0.018 * Math.sin(t * 0.37 + this.ph);
-    if (moving && !o.fixed) { const q = this.gone * 6.5; x += base.sd * q; y = base.ground ? Math.max(base.ground(x, z), y - 0.4) : y; yaw = (this.shown ? 1 : -1) * base.sd * Math.PI / 2; st = 1; }
+    if (moving && !o.fixed && this.pose === 'stand') { /* 坐着蹲着的不挪，原地隐去 */ const q = this.gone * 6.5; x += base.sd * q; y = base.ground ? Math.max(base.ground(x, z), y - 0.4) : y; yaw = (this.shown ? 1 : -1) * base.sd * Math.PI / 2; st = 1; }
     const b = AIR.boat?.pos; if (b && !st && d < 26 && !o.busy) { const e = wrap(Math.atan2(-(b.x - x - (base.ox || 0)), -(b.z - z - (base.oz || 0))) - (this.yaw ?? yaw)); look = clamp(e, -1.05, 1.05) * smooth(26, 17, d); } /* 船近了，抬头看一眼 */
     const act = moving ? null : o.act, A = this.acts[act]; if (A) { const r = A.call(this, t, dt, d, cl) || {}; bow = r.bow ?? bow; look = r.look ?? look; ar = r.ar ?? ar; al = r.al ?? al; er = r.er ?? er; el = r.el ?? el; side = r.side ?? side; yaw += r.yaw || 0; y += r.y || 0; }
     this.stride = damp(this.stride, st * (o.old ? 0.62 : 0.85), 5, dt); this.w += dt * (st ? (base.v ? base.v * AIR.hurry : 0.55) * 7.6 / (o.tall < 0.8 ? 0.72 : 1) : 0); if (this.stride > 0.05) { const q = Math.sin(this.w) * 0.42 * this.stride; if (!A) { ar += -q; al += q; } y += Math.abs(Math.cos(this.w)) * 0.022 * this.stride; bow += 0.03; side += 0.02 * Math.sin(this.w) * this.stride; }
@@ -106,6 +108,6 @@ Folk.prototype.acts = {
 /** 提早把共用的几副身架和穿戴做好 */
 /* 途中才遇得到的身架，也一样先备好 */
 const BODIES = [{ pose: 'sit', hold: 'free' }, { hold: 'reach' }, { pose: 'walk', hold: 'basket' }, { pose: 'sit', hold: 'free', old: true }, { hat: 'none', hold: 'flute' }, { hold: 'free', old: true }, { hat: 'none', hold: 'stick' }, { hat: 'none', hold: 'broom' }, { hat: 'none', hold: 'free', tall: 0.7 }, { pose: 'sit', hat: 'none', hold: 'free' }];
-export const folkKin = [() => pandaBy(0), () => pandaBy(1), ...BODIES.map(o => () => personBy(o)), () => personBy({ hold: 'free', robe: '#5a6c7c' }), () => personBy({ hold: 'free', robe: '#5a6c7c', hat: 'none' }), () => personBy({ hold: 'free', robe: '#5a6c7c', hat: 'none', old: true }), () => personBy({ hold: 'free', robe: '#5a6c7c', hat: 'kid', tall: 0.7 }), () => personBy({ hold: 'free', robe: '#5a6c7c', hat: 'none', old: true, pose: 'sit' }), KIT.pole, KIT.cape, KIT.hat, KIT.lamp, () => KIT.cloak(CLOAKS[0]), () => KIT.shade(SHADES[0])];
+export const folkKin = [() => pandaBy(0), () => pandaBy(1), ...BODIES.map(o => () => personBy(o)), () => personBy({ hold: 'free', robe: '#5a6c7c' }), () => personBy({ hold: 'free', robe: '#5a6c7c', hat: 'none' }), () => personBy({ hold: 'free', robe: '#5a6c7c', hat: 'none', old: true }), () => personBy({ hold: 'free', robe: '#5a6c7c', hat: 'kid', tall: 0.7 }), () => personBy({ hold: 'free', robe: '#5a6c7c', hat: 'none', old: true, pose: 'sit' }), () => personBy({ pose: 'kneel' }), () => personBy({ pose: 'lotus', hat: 'none' }), () => personBy({ pose: 'ride', hat: 'straw', hold: 'flute', tall: 0.7 }), KIT.pole, KIT.cape, KIT.hat, KIT.lamp, () => KIT.cloak(CLOAKS[0]), () => KIT.shade(SHADES[0])];
 /** 依手里的活定穿戴：空手的撑伞提灯，腾不出手的披蓑戴笠，孩子和做细活的回家 */
-export const cast = (o, s) => { const q = { ...o, seed: Math.round(s * 3) }, h = o.hold, d = (wet, dark, act) => { q.wet ??= wet; q.dark ??= dark; if (act) q.act ??= act; }; if (h === 'umbrella' || h === 'lantern') delete q.hold; if (h === 'rod') { delete q.hold; q.bits = [['rod', 'R']]; d('cape', 'home', 'fish'); } else if (o.pose === 'squat') d('home', 'home', 'wash'); else if (o.hat === 'kid') d('home', 'home', 'play'); else if (h === 'broom') d('home', 'home', 'sweep'); else if (h === 'flute') d('home', 'lamp', 'flute'); else if (h === 'basket' || h === 'pole') d('cape', 'home'); else if (h === 'stick') d('cape', 'lamp'); else d('umb', 'lamp'); return q; };
+export const cast = (o, s) => { const q = { ...o, seed: Math.round(s * 3) }, h = o.hold, d = (wet, dark, act) => { q.wet ??= wet; q.dark ??= dark; if (act) q.act ??= act; }; if (h === 'umbrella' || h === 'lantern') delete q.hold; if (h === 'rod') { delete q.hold; q.bits = [['rod', 'R']]; d('cape', 'home', 'fish'); } else if (o.pose === 'squat') { q.bits = [['basin', 'm']]; d('home', 'home', 'wash'); } else if (o.hat === 'kid') d('home', 'home', 'play'); else if (h === 'broom') d('home', 'home', 'sweep'); else if (h === 'flute') d('home', 'lamp', 'flute'); else if (h === 'basket' || h === 'pole') d('cape', 'home'); else if (h === 'stick') d('cape', 'lamp'); else d('umb', 'lamp'); return q; };

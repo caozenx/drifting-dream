@@ -10,9 +10,9 @@ import { LIFE } from './shore.js';
  *   喝茶 —— 清早和傍晚，石桌边对坐，隔一阵端起杯子抿一口
  *   晒笸箩 —— 晴日里守着，雨点一落就端进屋，雨停了再端出来
  *   喂鸡 —— 早晚各一回
- * 人都从屋门进出，不会凭空出现。只有两身衣裳，模型共用。
+ * 人都从屋门进出，不会凭空出现。身架共用，衣裳换着四套颜色。
  */
-const WHO = [{ robe: '#6f7f6c', sash: '#4c4436', old: true }, { robe: '#a4605a', sash: '#e0d4b8' }];
+const WHO = [['#6f7f6c', '#4c4436', '#a4605a', '#e0d4b8'], ['#7a6c58', '#3c4438', '#5f7f8c', '#e8dcc8'], ['#5c6478', '#8a7a5c', '#b08a50', '#6a4438'], ['#8a8474', '#5a4a3c', '#7d6a94', '#e0d0b8']].flatMap(([a, b, c, d]) => [{ robe: a, sash: b, old: true }, { robe: c, sash: d }]);
 const BY = { walk: i => personBy({ ...WHO[i], pose: 'walk' }), tea: i => personBy({ ...WHO[i], pose: 'sit', hold: 'wave' }), carry: i => personBy({ ...WHO[i], pose: 'walk', hold: 'carry' }), stand: i => personBy({ ...WHO[i] }), feed: i => personBy({ ...WHO[i], hold: 'basket' }), arm: i => armGeo(WHO[i].robe) };
 const G3 = Object.fromEntries(['walk', 'tea', 'carry', 'stand', 'feed', 'arm'].map(k => [k, i => { const q = BY[k](i); return q.next ? run(q) : q; }])); // 现用现取；BY 是分步做的
 export const dwellers = [() => BY.walk(0), () => BY.walk(1), () => BY.tea(0), () => BY.tea(1), () => BY.arm(0), () => BY.arm(1), () => BY.carry(1), () => BY.stand(1), () => BY.feed(1)];
@@ -22,11 +22,12 @@ const DAY = { tea: (h, q) => (h > 16.2 + q && h < 20.4 + q) || (h > 7 + q && h <
 
 /** at：院里的位置；via：绕过墙角的一点；door：屋门。都是世界坐标 [x,y,z] */
 export function dwell(ch, { act, who, at, via, door, face, seed = 0, top }) {
-  const M = variant(solidMaterial(), 'DR'), m = new THREE.Mesh(G3.walk(who), M), q = (seed % 5) * 0.12; m.visible = false; m.rotation.order = 'YXZ'; ch.group.add(m); ch.small.push(m);
+  const wear = who + 2 * (seed % 4);
+  const M = variant(solidMaterial(), 'DR'), m = new THREE.Mesh(G3.walk(wear), M), q = (seed % 5) * 0.12; m.visible = false; m.rotation.order = 'YXZ'; ch.group.add(m); ch.small.push(m);
   const P = [door, via, at].map(p => V3(...p)), L1 = P[0].distanceTo(P[1]), L2 = P[1].distanceTo(P[2]), L = L1 + L2, ph = seed * 1.7 + who * 3.1; let arm = null, bag = null;
-  if (act === 'tea') { arm = new THREE.Mesh(G3.arm(who), M); arm.position.set(0.17, 0.88, 0); arm.rotation.order = 'ZXY'; const c = new THREE.Mesh(cup(), M); c.position.set(0.02, 0.5, -0.05); c.rotation.x = 1.4; arm.add(c); m.add(arm); arm.visible = false; }
+  if (act === 'tea') { arm = new THREE.Mesh(G3.arm(wear), M); arm.position.set(0.17, 0.88, 0); arm.rotation.order = 'ZXY'; const c = new THREE.Mesh(cup(), M); c.position.set(0.02, 0.5, -0.05); c.rotation.x = 1.4; arm.add(c); m.add(arm); arm.visible = false; }
   if (top) { bag = new THREE.Mesh(top, M); ch.group.add(bag); ch.small.push(bag); bag.visible = false; }
-  let u = -1, bz = 1e9, fresh = 0, seenAt = -1, last = 0, yaw = 0, hold = 0; const put = v => { if (m.userData.g !== v) { m.userData.g = v; m.geometry = G3[v](who); } };
+  let u = -1, bz = 1e9, fresh = 0, seenAt = -1, last = 0, yaw = 0, hold = 0; const put = v => { if (m.userData.g !== v) { m.userData.g = v; m.geometry = G3[v](wear); } };
   ch.tick.push(t => { const dt = clamp(t - last, 0, 0.1), b = LIFE.boat?.pos; last = t; if (!b || LIFE.hour == null) return; if (Math.abs(b.z - bz) > 20) u = -1; bz = b.z; /* 船是一下子换到这里的 */ if (fresh < 8) { fresh++; u = -1; } const far = Math.abs(b.z - at[2]) > 74, h0 = Math.round(LIFE.hour * 4) + (LIFE.rain > 0.1 ? 1000 : 0); if (far && u >= 0 && seenAt === h0) return; seenAt = h0;
     const wet = LIFE.rain > (u > L * 0.5 ? 0.1 : 0.04), on = !wet && DAY[act](LIFE.hour, q); if (u < 0 || far) { u = on ? L : 0; yaw = face; }
     /* 雨来了要先愣一下，才起身 */ if (on === u > L / 2) hold = 0.6 + who * 0.9; else hold -= dt; const go = on ? 1 : -1, moving = (on ? u < L : u > 0) && hold <= 0; if (moving) u = clamp(u + go * dt * (wet ? 1.35 : 0.8), 0, L);
