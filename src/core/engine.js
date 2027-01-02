@@ -136,6 +136,17 @@ export class Engine {
   /** 预先编译：要按真正画的那种画布来编，否则编出来的用不上。返回一个“都好了没有”的问法 */
   /** 把一件东西先送进显卡：画在一张看不见的小图上 */
   feed(m) { const r = this.renderer, t = r.getRenderTarget(), v = m.visible, f = m.frustumCulled, k = m.layers.mask, K = [], C = this.feedC ??= new THREE.PerspectiveCamera(), T = this.feedT ??= new THREE.WebGLRenderTarget(4, 4); for (const c of m.children) { K.push([c, c.visible]); c.visible = false; } m.visible = true; m.frustumCulled = false; m.layers.set(0); r.setRenderTarget(T); r.render(m, C); r.setRenderTarget(t); m.visible = v; m.frustumCulled = f; m.layers.mask = k; for (const [c, q] of K) c.visible = q; }
+  /**
+   * 着色程序编好了，头一回拿去画时驱动还要再停一下（几十毫秒）。趁标题画面把每种先在看不见的小图上画一次，路上便不会顿。
+   * 一步画一种；和正式画面同样的格式与采样数，不然等于没画。
+   */
+  *prime(obj) {
+    const r = this.renderer, S = this.primed ??= new WeakSet(), L = []; obj.traverse(m => { if ((m.isMesh || m.isPoints || m.isLine) && m.geometry?.attributes.position && !Array.isArray(m.material)) L.push(m); });
+    for (const m of L) { const p = r.properties.get(m.material).currentProgram; if (!p || S.has(p)) continue; for (let i = 0; i < 90 && !p.isReady(); i++) yield; S.add(p); p.usedTimes++; /* 留住：景物拆走时程序不跟着扔，下回不必重编 */ if (r.properties.get(m.material).currentProgram !== p) continue;
+      for (const src of [this.rt, this.refl]) { const T = this.feedT, g = m.geometry, n = m.count, gi = g.instanceCount, dr = { ...g.drawRange }; if (m.isInstancedMesh && !n) m.count = 1; if (g.isInstancedBufferGeometry && !gi) g.instanceCount = 1; if (!dr.count) g.setDrawRange(0, 3);
+        this.feedT = (this.primeT ??= {})[src.samples] ??= new THREE.WebGLRenderTarget(4, 4, { type: src.texture.type, format: src.texture.format, generateMipmaps: false, samples: src.samples, depthTexture: src.depthTexture ? new THREE.DepthTexture(4, 4, src.depthTexture.type) : null }); this.feed(m);
+        this.feedT = T; if (m.isInstancedMesh) m.count = n; if (g.isInstancedBufferGeometry) g.instanceCount = gi; g.setDrawRange(dr.start, dr.count); /* 隔几帧再来一个，标题画面才不觉得卡 */ for (let i = 0; i < 3; i++) yield; } }
+  }
   precompile(obj) {
     const r = this.renderer, t = r.getRenderTarget(), P = []; r.setRenderTarget(this.rt); const ms = r.compile(obj, this.camera, obj === this.scene ? null : this.scene); r.setRenderTarget(t);
     for (const m of ms) { const p = r.properties.get(m).currentProgram; if (p && !P.includes(p)) P.push(p); } return () => P.every(p => p.isReady());

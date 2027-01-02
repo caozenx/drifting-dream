@@ -48,6 +48,8 @@ function waters() {
 }
 export class Alp {
   constructor(scene) { this.g = new THREE.Group(); this.g.visible = false; scene.add(this.g); this.job = null; this.ok = false; this.smoke = []; }
+  /** 趁标题画面先造好 */
+  *early() { if (this.ok) return; this.job ??= this.build(); this.g.visible = false; while (!this.ok && !this.job.next().done) yield; }
   *build() { const g = yield* mountain(), M = variant(farMaterial(), 'ALP'), m = this.m = new THREE.Mesh(g, M); m.renderOrder = 0.6; this.g.add(m); yield; this.rim = new THREE.Mesh(basins(), solidMaterial()); this.g.add(this.rim); yield; this.wat = waters(); this.g.add(this.wat); this.smoke = POOL.filter(p => p.r > 3.3).map(p => ({ x: p.x, y: level(p) + 0.3, z: p.z, hot: p.r, ph: p.i * 1.7 })); this.ok = true; }
   /** d：山还在前头多远 */
   update(z, now) { const d = ((2550 + z) % L + L) % L, a = d > L - 330 ? d - L : d; if (!this.ok) { if (a > 1050) return; this.job ??= this.build(); const t = performance.now(); do { if (this.job.next().done) break; } while (now || performance.now() - t < 2); if (!this.ok) return; } const on = a < 900 && a > -330; this.g.visible = on; if (!on) return; const gz = z - a + 2550; if (gz !== this.gz) { for (const q of this.smoke) q.z += gz - (this.gz || 0); this.gz = gz; this.g.position.z = gz; } const near = a < 430; this.rim.visible = this.wat.visible = near; this.m.position.y = -130 * (1 - smooth(900, 690, a)); }

@@ -125,8 +125,8 @@ export class Stream {
   ready() { this.pre ??= this.first[0](); if (!this.pre?.next || this.pre.next().done) { this.pre = null; this.first.shift(); } }
   /** 趁标题画面把沿河的房子、树、小物件的模型先造一遍（造完即拆，只留缓存），路上头一回见到时便不会顿 */
   warm(on, budget = 6) {
-    const W = this.wm ??= { n: 0, c: null, it: null }; if (!on) { if (W.c) { W.c.free(); W.c = W.it = null; } return; } const t0 = performance.now(); while (this.first?.length) { this.ready(); if (performance.now() - t0 > budget) return; } if (W.n >= NC || this.job) return;
-    while (performance.now() - t0 < budget && W.n < NC) { if (!W.c) { let live = false; for (const c of this.map.values()) if (c.k === W.n) live = true; if (live) { W.n++; continue; } W.c = new Chunk(W.n); W.it = W.c.build(this.ctx); } if (W.it.next().done) { this.cook(W.c); W.c.free(); W.c = W.it = null; W.n++; } }
+    const W = this.wm ??= { n: 0, c: null, it: null }; if (on && W.pr) { /* 一帧只画一种，开场的动画不受影响 */ if (W.pr.next().done) { W.pr = null; if (W.c) { W.c.free(); W.c = W.it = null; W.n++; } } return; } if (!on) { W.pr = null; if (W.c) { W.c.free(); W.c = W.it = null; } return; } if (!W.s) { W.s = 1; W.pr = this.ctx.soon?.(); return; } const t0 = performance.now(); while (this.first?.length) { this.ready(); if (performance.now() - t0 > budget) return; } if (this.job) return; if (W.n >= NC) { /* 最后是还没露面的鸟兽、灯火 */ if (!W.all) { W.all = 1; W.pr = this.ctx.prime?.(this.scene); } else if (W.all === 1) { W.all = 2; W.pr = this.ctx.early?.(); } return; }
+    while (performance.now() - t0 < budget && W.n < NC) { if (!W.c) { /* 从眼前这段往下游备：先走到的先备好 */ const k = ((W.b ??= Math.max(...this.map.keys()) + 1) + W.n) % NC; let live = false; for (const c of this.map.values()) if (c.k === k) live = true; if (live) { W.n++; continue; } W.c = new Chunk(k); W.it = W.c.build(this.ctx); } if (W.it.next().done) { this.cook(W.c); if (this.ctx.prime) { W.c.set(0); W.pr = this.ctx.prime(W.c.group); return; } W.c.free(); W.c = W.it = null; W.n++; } }
   }
   /** 这一段远近两档要用的着色器都先编上 */
   cook(c) { const f = this.ctx.compile; if (!f) return null; c.set(0); const a = f(c.group); c.set(1); const b = f(c.group); return () => a() && b(); }

@@ -50,7 +50,7 @@ export class Game {
     this.time = 0; this.tasks = []; this.sparks = []; this.pulses = []; this.lights = []; this.aura = []; this.mode = 'title'; this.token = {}; this.hits = []; this.skyList = []; yield;
     this.rain = new Rain(e.mobile ? 900 : 2200); this.scene.add(this.rain.mesh); this.koi = new Koi(8); yield; this.scene.add(this.koi.mesh); this.skyL = new SkyLanterns(this.scene); yield;
     this.touch = new Touch(this); yield; this.save.guests = this.save.guests.filter(id => this.boat.guests[id]); this.save.guests.forEach(id => this.boat.welcome(id, true)); yield;
-    this.stream = new Stream(this.scene, e.mobile, e.mobile ? { ahead: 270, behind: 60 } : {}); G.uFar.value = e.farBase = e.mobile ? 262 : 318; this.stream.ctx.compile = o => e.precompile(o); this.stream.first = [...folkKin, ...kin, ...dwellers]; e.onPass = k => { if (k === 'refl') e.reflK = 1 - 0.1 * Math.round(3 * this.stream.dense); /* 分三小步变，不逐帧伸缩，倒影才不晃 */ this.stream.pass(k); }; this.stream.onAdd = c => { this.mem.adopt(c); this.touch.adopt(c); this.life.adopt(c); }; this.stream.onFree = c => { this.touch.drop(c); this.life.drop(c); }; yield;
+    this.stream = new Stream(this.scene, e.mobile, e.mobile ? { ahead: 270, behind: 60 } : {}); G.uFar.value = e.farBase = e.mobile ? 262 : 318; this.stream.ctx.compile = o => e.precompile(o); this.stream.ctx.prime = o => e.prime(o); this.stream.ctx.soon = () => this.soon(); this.stream.ctx.early = () => this.early(); this.stream.first = [...folkKin, ...kin, ...dwellers]; e.onPass = k => { if (k === 'refl') e.reflK = 1 - 0.1 * Math.round(3 * this.stream.dense); /* 分三小步变，不逐帧伸缩，倒影才不晃 */ this.stream.pass(k); }; this.stream.onAdd = c => { this.mem.adopt(c); this.touch.adopt(c); this.life.adopt(c); }; this.stream.onFree = c => { this.touch.drop(c); this.life.drop(c); }; yield;
     this.camS = { pos: V3(0, 6, 40), look: V3(0, 2, 0), yaw: 0, ox: 0, oy: 0, w: 0, shot: null }; this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(V3(0, 1, 0), 0); this.ctl = { steer: true, thr: 1 }; yield;
     this.lampLight = { p: V3(), c: C('#ff9a48'), k: 1.35, r: 5.5 }; this.lights.push(this.lampLight); for (const f of kin) { f(); yield; } this.life = new Journey(this); yield; this.wild = new Wild(this); yield; this.far = new Wonder(this); this.chimes = new Chimes(this); yield; this.post = new Post(this); this.bot = new Bottles(this); this.let = new Letters(this); this.yr = new Years(this); this.co = new Company(this); this.tog = new Together(this); this.roll = new Scroll(this); yield;
     this.audio.vol = this.save.vol; this.audio.musicOn = this.save.music; Object.assign(this.audio.lv, this.save.mix); yield;
@@ -88,6 +88,13 @@ export class Game {
   async title() {
     this.abort(); const ui = this.ui, v = this.engine.post; ui.closeAll(); ui.hud(false);
     try { if (v.uVeil.value < 1 && v.uWash.value < 0.99) await this.tween(1.3, k => v.uVeil.value = Math.max(v.uVeil.value, k)); this.mode = 'title'; this.alm.look(); v.uWash.value = 1; this.place(this.alm.start()); this.hold = true; await this.wait(0.1); v.uVeil.value = 0; /* 先是一片夜色：河带着本来的颜色从里头透出来 */ this.wait(3.6).then(() => ui.showTitle()).catch(() => {}); await this.tween(6.2, k => v.uWash.value = 1 - k); await this.forever(); } catch (e) { if (e !== ABORT) throw e; }
+  }
+  /** 走近才造的东西，趁标题画面造好、把着色程序备下，到跟前就不顿。先备小件：起点不远就有一片落花 */
+  *soon() {
+    const e = this.engine, L = this.yr.shades; if (!L.mesh) L.build(); yield; e.precompile(L.mesh); yield* e.prime(L.mesh); { const m = this.life.rafts.sample(); e.precompile(m); yield* e.prime(m); m.geometry.dispose(); this.leafM = m.material; /* 材质留着：程序才不会随最后一片落叶一起扔掉 */ }
+  }
+  *early() {
+    const e = this.engine; yield* this.far.alp.early(); e.precompile(this.far.alp.g); yield* e.prime(this.far.alp.g); while (!this.cave.ok) { this.cave.make(2.5); yield; } yield* e.prime(this.cave.group);
   }
   begin() { this.ui.hideTitle(); this.play(); }
   /** 收船：船漂进雾里，颜色褪回墨，墨褪回纸，只剩一声琴 */

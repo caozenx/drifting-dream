@@ -44,6 +44,8 @@ export class Rafts {
     g.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array(P), 4)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(new Float32Array(K), 3)); g.instanceCount = P.length / 4; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), len * 2.2 + 4);
     const M = material().clone(); for (const k in G) M.uniforms[k] = G[k]; M.uniforms.uLf = { value: leaf }; M.uniforms.uK = { value: 0 }; const m = new THREE.Mesh(g, M); m.position.set(x0, 0, z); m.layers.set(3); m.renderOrder = 3; this.scene.add(m); return m;
   }
+  /** 一片样品，给开场时备着色程序用 */
+  sample() { const a = SITES[0], m = this.make(a, -a[0]); this.scene.remove(m); return m; }
   update(dt, b, c) {
     const s = sOf(b.z), cold = 1 - smooth(0.25, 0.5, c.snow); for (const o of this.b) { const d = ((o.a[0] - s + L / 2) % L + L) % L - L / 2, on = d > -24 && d < 84, to = on ? cold * (o.a[2] ? smooth(0.1, 0.4, c.leaf) : smooth(0.15, 0.5, c.petal)) * (1 - 0.5 * clamp(c.rain)) : 0;
       if (!on) { if (o.m) { this.scene.remove(o.m); o.m.geometry.dispose(); o.m.material.dispose(); o.m = null; } continue; }
